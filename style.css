@@ -1,1983 +1,1910 @@
-/* =========================
-   RESET
-========================= */
-* {
+/* =========================================================
+   Corporate Majdoor — Design System & Layout
+   Matches logo-light.png (#fefefe) & logo-dark.png (#1c2336)
+========================================================= */
+
+:root {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, Helvetica, Arial, sans-serif;
+
+  /* Brand Palette (Sky Blue + Corporate Navy) */
+  --brand: #0284c7;
+  --brand-hover: #0369a1;
+  --brand-soft: #e0f2fe;
+  --brand-text: #0369a1;
+  --navy: #0f2d4a;
+
+  /* Surfaces (Light — matches logo-light.png #fefefe) */
+  --bg: #f1f5f9;
+  --bg-accent: #e6eff8;
+  --surface: #fefefe;
+  --surface-header: #fefefe;
+  --surface-muted: #f1f5f9;
+  --surface-hover: #e8eef5;
+
+  /* Text */
+  --text: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  /* Borders & Dividers */
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* Semantic */
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --success: #059669;
+  --success-soft: #d1fae5;
+  --warning: #d97706;
+  --like: #e11d48;
+  --like-soft: #ffe4e6;
+
+  /* Shadows & Radii */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.18);
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  --header-h: 64px;
+  --container-w: 660px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  --transition: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.dark {
+  --brand: #38bdf8;
+  --brand-hover: #0ea5e9;
+  --brand-soft: rgba(56, 189, 248, 0.16);
+  --brand-text: #7dd3fc;
+  --navy: #e2e8f0;
+
+  /* Surfaces (Dark — matches logo-dark.png #1c2336) */
+  --bg: #0f172a;
+  --bg-accent: #162033;
+  --surface: #1c2336;
+  --surface-header: #1c2336;
+  --surface-muted: #242d42;
+  --surface-hover: #2d3852;
+
+  --text: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --border: #2a3750;
+  --border-strong: #3a4a68;
+
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.16);
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.16);
+  --like: #fb7185;
+  --like-soft: rgba(251, 113, 133, 0.16);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+/* =========================================================
+   Reset & Base
+========================================================= */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
 }
 
-/* =========================
-   BASE
-========================= */
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
 body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, Helvetica, Arial, sans-serif;
-  background: linear-gradient(180deg, #fbfdff, #f5f7fb);
-  color: #0f172a;
-  line-height: 1.7;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text);
+  background: radial-gradient(1200px 500px at 50% -180px, var(--bg-accent), transparent 70%),
+    var(--bg);
+  min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--transition), color var(--transition);
 }
 
-/* =========================
-   HEADER
-========================= */
-.header {
-  text-align: center;
-  padding: 28px 16px 20px;
-  font-size: 32px;
-  font-weight: 700;
+[hidden] {
+  display: none !important;
 }
 
-/* =========================
-   CONTAINER
-========================= */
-.container {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 0 16px 80px;
+img,
+video {
+  max-width: 100%;
+  display: block;
 }
 
-/* =========================
-   STATUS
-========================= */
-#status {
-  text-align: center;
-  font-size: 14px;
-  color: #64748b;
-  margin-bottom: 18px;
-}
-
-/* =========================
-   INPUTS
-========================= */
+button,
 input,
 textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Auth vs App Visibility */
+body.is-logged-out #profileBtn,
+body.is-logged-out .desktop-nav,
+body.is-logged-out #notifBell,
+body.is-logged-out .bottom-bar,
+body.is-logged-out #postSection,
+body.is-logged-out #feedToolbar,
+body.is-logged-out #feed,
+body.is-logged-out #profilePage,
+body.is-logged-out #chatPanel,
+body.is-logged-out #notifications,
+body.is-logged-out #profileMenu {
+  display: none;
+}
+
+body.is-authenticated #authSection {
+  display: none;
+}
+
+body.is-logged-out .app-bar-inner {
+  justify-content: space-between;
+}
+
+/* =========================================================
+   Buttons & Inputs
+========================================================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 14px;
+  transition: background-color var(--transition), transform 120ms ease,
+    box-shadow var(--transition), opacity var(--transition);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+
+.btn-block {
   width: 100%;
-  padding: 16px;
-  border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  font-size: 15px;
-  margin-bottom: 14px;
-  background: #ffffff;
-  color: #0f172a;
+  min-height: 46px;
+}
+
+.btn-primary {
+  background: var(--brand);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
+}
+
+body.dark .btn-primary {
+  color: #0b1220;
+  box-shadow: 0 2px 10px rgba(56, 189, 248, 0.22);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+
+.btn-secondary {
+  background: var(--surface-muted);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.btn-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger);
+  color: #fff;
+}
+
+.text-btn {
+  color: var(--brand-text);
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.text-btn:hover {
+  background: var(--brand-soft);
+}
+
+.icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  background: transparent;
+  transition: background-color var(--transition), color var(--transition),
+    transform 120ms ease;
+}
+
+.icon-btn:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+.icon-btn-sm {
+  width: 32px;
+  height: 32px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
+  transition: border-color var(--transition), background-color var(--transition),
+    box-shadow var(--transition);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+input:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--brand);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--brand-soft);
 }
 
 textarea {
   resize: none;
 }
 
-/* =========================
-   BUTTONS
-========================= */
-button {
-  cursor: pointer;
-  font-family: inherit;
-}
-
-#loginBtn {
-  background: #2563eb;
-  color: #ffffff;
-  border: none;
-  padding: 14px;
-  border-radius: 999px;
-  font-weight: 600;
-  width: 100%;
-}
-
-#signupBtn {
-  background: #16a34a;
-  color: #ffffff;
-  border: none;
-  padding: 14px;
-  border-radius: 999px;
-  font-weight: 600;
-  width: 100%;
-}
-
-#logoutBtn {
-  background: transparent;
-  border: 1px solid #fecaca;
-  color: #ef4444;
-  padding: 8px 16px;
-  border-radius: 999px;
-  font-size: 13px;
-  margin: 20px auto;
-  display: block;
-  width: fit-content;
-}
-
-/* =========================
-   POST COMPOSER
-========================= */
-#postSection {
-  margin-top: 30px;
-}
-
-#postBtn {
-  background: #0f172a;
-  color: #ffffff;
-  border: none;
-  padding: 12px 20px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  margin-left: auto;
-  display: block;
-  opacity: 0.9;
-}
-
-/* =========================
-   FEED
-========================= */
-#feed {
-  margin-top: 40px;
+.field {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 6px;
 }
 
-/* =========================
-   POST CARD
-========================= */
-.post {
-  background: #fdfefe;
-  border-radius: 26px;
-  padding: 22px;
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.04);
+.field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
-/* =========================
-   POST HEADER
-========================= */
-.post-header {
+/* =========================================================
+   Sticky App Bar
+========================================================= */
+.header.app-bar {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  background: var(--surface-header);
+  border-bottom: 1px solid var(--border);
+  padding-top: var(--safe-top);
+  box-shadow: var(--shadow-xs);
+}
+
+.app-bar-inner {
+  max-width: 980px;
+  margin: 0 auto;
+  height: var(--header-h);
+  padding: 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 
-.post-header-left {
+.app-bar-left {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-btn {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+  padding: 2px;
+}
+
+.app-logo {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.app-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Theme Icon & Logo Toggle */
+body:not(.dark) .theme-toggle .icon-sun,
+body:not(.dark) .logo-dark {
+  display: none;
+}
+body.dark .theme-toggle .icon-moon,
+body.dark .logo-light {
+  display: none;
+}
+body.dark .logo-dark {
+  mix-blend-mode: lighten;
+}
+
+/* Desktop Navigation Pills */
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface-muted);
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+}
+
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: background-color var(--transition), color var(--transition),
+    box-shadow var(--transition);
+}
+
+.nav-pill:hover {
+  color: var(--text);
+}
+
+.nav-pill.active {
+  background: var(--surface);
+  color: var(--brand-text);
+  box-shadow: var(--shadow-xs);
+}
+
+/* Avatars */
+.profile-btn {
+  border-radius: var(--radius-pill);
+  padding: 2px;
+  transition: transform 120ms ease;
+}
+
+.profile-btn:active {
+  transform: scale(0.94);
+}
+
+.profile-avatar,
+.bottom-avatar,
+.menu-avatar,
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, #0284c7, #0f2d4a);
+  background-size: cover;
+  background-position: center;
+  flex-shrink: 0;
+  text-transform: uppercase;
+  overflow: hidden;
+  user-select: none;
+}
+
+.profile-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+  border: 2px solid var(--border);
+}
+
+.bottom-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  border: 1.5px solid var(--border-strong);
+}
+
+.menu-avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
 }
 
 .avatar {
   width: 42px;
   height: 42px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #6366f1, #22d3ee);
-  color: #ffffff;
-  display: flex;
+  font-size: 16px;
+}
+
+.avatar.has-image,
+.profile-avatar.has-image,
+.bottom-avatar.has-image,
+.menu-avatar.has-image {
+  color: transparent;
+}
+
+/* Notification Badge */
+.notif-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--danger);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 15px;
-  text-transform: uppercase;
+  border: 2px solid var(--surface-header);
+  line-height: 1;
 }
 
-.post-username {
-  font-weight: 600;
-  font-size: 14.5px;
+.bottom-badge {
+  top: 3px;
+  right: 6px;
 }
 
-.post-time {
-  font-size: 12px;
-  color: #94a3b8;
-  margin-top: 2px;
+/* =========================================================
+   Main Container & Cards
+========================================================= */
+.container {
+  max-width: var(--container-w);
+  margin: 0 auto;
+  padding: 20px 16px calc(48px + var(--safe-bottom));
 }
 
-/* =========================
-   POST CONTENT
-========================= */
-.post-text {
-  margin: 18px 0;
-  font-size: 15.5px;
-  line-height: 1.75;
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
 }
 
-/* =========================
-   POST ACTIONS
-========================= */
-.post-actions {
+/* =========================================================
+   Popovers (Notifications & Profile Menu)
+========================================================= */
+.popover {
+  position: fixed;
+  top: calc(var(--header-h) + var(--safe-top) + 8px);
+  z-index: 300;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.popover.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.notifications-panel {
+  right: max(16px, calc((100vw - 980px) / 2 + 16px));
+  width: min(360px, calc(100vw - 24px));
+  max-height: 440px;
   display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.likeBtn {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  padding: 8px 18px;
-  border-radius: 999px;
-  font-size: 14px;
-  transition: transform 0.15s ease;
-}
-
-.likeBtn:active {
-  transform: scale(0.95);
-}
-
-.likeBtn.liked {
-  background: #ffe4e6;
-  color: #dc2626;
-  border-color: #fecdd3;
-}
-
-.likeCount {
-  font-size: 13px;
-  color: #64748b;
-}
-
-/* =========================
-   COMMENTS
-========================= */
-.comments {
-  margin-top: 16px;
-}
-
-.commentInput {
-  padding: 10px 14px;
-  font-size: 14px;
-  border-radius: 999px;
-}
-
-.commentList {
-  margin-top: 8px;
-}
-
-.comment {
-  font-size: 13px;
-  color: #475569;
-  margin-top: 6px;
-}
-
-/* =========================
-   THREE DOT MENU
-========================= */
-.post-menu {
-  position: relative;
-}
-
-.menu-btn {
-  background: none;
-  border: none;
-  font-size: 22px;
-  color: #94a3b8;
-  padding: 4px 8px;
-}
-
-.menu-dropdown {
-  position: absolute;
-  right: 0;
-  top: 28px;
-  background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  display: none;
-  z-index: 10;
-}
-
-.post-menu.open .menu-dropdown {
-  display: block;
-}
-
-.deleteBtn {
-  background: none;
-  border: none;
-  color: #ef4444;
-  padding: 10px 16px;
-  font-size: 13px;
-  width: 100%;
-  text-align: left;
-}
-
-/* =========================
-   SKELETON LOADER
-========================= */
-.skeleton {
-  background: #e5e7eb;
-  border-radius: 12px;
-  position: relative;
+  flex-direction: column;
   overflow: hidden;
 }
 
-.skeleton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  left: -100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.7),
-    transparent
-  );
-  animation: shimmer 1.2s infinite;
+.popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
 }
 
-@keyframes shimmer {
-  100% {
-    left: 100%;
+.popover-header h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.popover-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notification-list {
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.notification {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background-color var(--transition);
+}
+
+.notification:hover {
+  background: var(--surface-muted);
+}
+
+.notification.unread {
+  background: var(--brand-soft);
+}
+
+.notification .notif-time {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.notification.empty {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 28px 14px;
+  font-size: 14px;
+}
+
+.profile-menu {
+  left: max(16px, calc((100vw - 980px) / 2 + 16px));
+  width: 248px;
+  padding: 8px;
+}
+
+.menu-user-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 10px;
+}
+
+.menu-user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.menu-user-text strong {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-user-text span {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 6px;
+}
+
+.profile-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  text-align: left;
+  transition: background-color var(--transition);
+}
+
+.profile-item:hover {
+  background: var(--surface-muted);
+}
+
+.profile-item.logout {
+  color: var(--danger);
+}
+
+.profile-item.logout:hover {
+  background: var(--danger-soft);
+}
+
+/* =========================================================
+   Toast Notifications
+========================================================= */
+.toast-region {
+  position: fixed;
+  top: calc(var(--header-h) + var(--safe-top) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  width: min(420px, calc(100vw - 24px));
+}
+
+.toast {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  animation: toastIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  max-width: 100%;
+}
+
+body.dark .toast {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.toast.error {
+  background: var(--danger);
+  color: #fff;
+}
+
+.toast.success {
+  background: var(--success);
+  color: #fff;
+}
+
+.toast.leaving {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
-.skeleton-post {
-  background: #fdfefe;
-  border-radius: 26px;
-  padding: 22px;
+/* =========================================================
+   Auth View
+========================================================= */
+.auth-card {
+  max-width: 420px;
+  margin: 44px auto 24px;
+  padding: 32px 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
 }
 
-/* =========================
-   FOOTER
-========================= */
-#footer {
+.auth-brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.auth-logo {
+  height: 60px;
+  width: auto;
+  border-radius: 10px;
+}
+
+.auth-header {
   text-align: center;
-  font-size: 13px;
-  color: #64748b;
-  margin-top: 50px;
-  padding-bottom: 30px;
+  margin-bottom: 22px;
 }
 
-#footer strong {
-  color: #2563eb;
-  font-weight: 600;
+.auth-header h1 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--text);
 }
 
-/* =========================
-   DARK MODE
-========================= */
-body.dark {
-  background: #020617;
-  color: #e5e7eb;
+.auth-header p {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-top: 4px;
 }
 
-body.dark .post,
-body.dark .skeleton-post {
-  background: #020617;
-  border: 1px solid #1e293b;
-  box-shadow: none;
+.inline-alert {
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  margin-bottom: 14px;
 }
 
-body.dark input,
-body.dark textarea {
-  background: #020617;
-  border-color: #1e293b;
-  color: #e5e7eb;
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-body.dark .menu-dropdown {
-  background: #020617;
-  border: 1px solid #1e293b;
+.password-wrap {
+  position: relative;
 }
 
-body.dark .likeBtn {
-  background: #020617;
-  border-color: #1e293b;
+.password-wrap input {
+  padding-right: 44px;
 }
 
-/* =========================
-   THEME TOGGLE
-========================= */
-.theme-toggle {
-  position: fixed;
-  bottom: 22px;
-  right: 22px;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  font-size: 20px;
-  cursor: pointer;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-  z-index: 100;
+.password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
 }
 
-/* =========================
-   🔧 FIXES / PATCHES
-========================= */
+.password-toggle:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
 
-/* Auth-controlled sections start hidden */
-#postSection,
-#feed,
-#notifications,
-#logoutBtn {
+.password-toggle:not(.showing) .eye-off,
+.password-toggle.showing .eye-open {
   display: none;
 }
 
-/* Comment send alignment */
+.auth-switch {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* =========================================================
+   Post Composer
+========================================================= */
+.composer-card {
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.composer-top {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.composer-top textarea {
+  border: none;
+  background: transparent;
+  padding: 8px 4px;
+  min-height: 54px;
+  max-height: 220px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  border-radius: var(--radius-sm);
+}
+
+.composer-top textarea:focus {
+  background: transparent;
+  box-shadow: none;
+}
+
+.media-preview {
+  position: relative;
+  margin: 10px 0 6px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.media-preview img,
+.media-preview video {
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+}
+
+.media-remove-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(6px);
+}
+
+.media-remove-btn:hover {
+  background: rgba(15, 23, 42, 0.92);
+}
+
+.media-filename {
+  display: block;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.composer-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tool-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--surface-muted);
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.tool-chip:hover {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.tool-chip.disabled {
+  opacity: 0.55;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+.composer-submit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.char-counter {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.char-counter.near-limit {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.char-counter.at-limit {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* =========================================================
+   Feed Toolbar (Search & Filters)
+========================================================= */
+.feed-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.search-wrap {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.search-wrap svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-wrap input {
+  padding: 9px 12px 9px 36px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  background: var(--surface);
+}
+
+.filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+}
+
+.filter-pill {
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.filter-pill:hover {
+  color: var(--text);
+}
+
+.filter-pill.active {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+/* =========================================================
+   Feed & Post Cards
+========================================================= */
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.post {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.post:hover {
+  border-color: var(--border-strong);
+}
+
+.post-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.post-header-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  text-align: left;
+  border-radius: var(--radius-md);
+  padding: 2px 4px 2px 2px;
+  margin-left: -2px;
+  transition: background-color var(--transition);
+}
+
+.post-header-left:hover {
+  background: var(--surface-muted);
+}
+
+.post-author-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.post-username {
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--text);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.post-time {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.delete-post {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.delete-post:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.post-text {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  margin-bottom: 10px;
+}
+
+.post-text a {
+  color: var(--brand-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.post-media-wrap {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  margin-bottom: 10px;
+}
+
+.post-image {
+  width: 100%;
+  max-height: 460px;
+  object-fit: cover;
+  cursor: zoom-in;
+  transition: transform 220ms ease;
+}
+
+.post-image:hover {
+  transform: scale(1.01);
+}
+
+.post-video {
+  width: 100%;
+  max-height: 460px;
+  background: #000;
+}
+
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: background-color var(--transition), color var(--transition),
+    transform 120ms ease;
+}
+
+.action-btn:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.action-btn:active {
+  transform: scale(0.95);
+}
+
+.action-btn.liked {
+  color: var(--like);
+  background: var(--like-soft);
+}
+
+.action-btn.liked svg {
+  fill: currentColor;
+  animation: heartPop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes heartPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+.action-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+.action-spacer {
+  flex: 1;
+}
+
+/* Comments */
+.comments {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.comment-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.comment-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+.comment-bubble {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-muted);
+  border-radius: 14px;
+  padding: 8px 12px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.comment-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 1px;
+}
+
+.comment-author {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.comment-time {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-left: 6px;
+  font-weight: 400;
+}
+
+.delete-comment {
+  color: var(--text-muted);
+  padding: 2px 5px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.delete-comment:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.comment-text {
+  color: var(--text-secondary);
+}
+
 .comment-box {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-top: 2px;
 }
 
-/* Dark mode comment fix */
-body.dark .commentInput {
-  background: #020617;
-  color: #e5e7eb;
-  border-color: #1e293b;
+.comment-input {
+  flex: 1;
+  padding: 9px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
 }
-/* =========================
-   🔥 APPENDED PATCHES (DO NOT DELETE)
-   Purpose: restore lost UX without touching original CSS
-========================= */
 
-/* --- Send Comment Button (was missing style) --- */
-.sendCommentBtn {
-  background: #2563eb !important;
-  color: #ffffff !important;
-  border: none !important;
-  padding: 10px 16px !important;
-  border-radius: 999px !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  cursor: pointer !important;
-  white-space: nowrap;
-  line-height: 1;
+.send-comment {
+  flex-shrink: 0;
+  padding: 0 14px;
+  min-height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color var(--transition), transform 120ms ease;
 }
 
-.sendCommentBtn:hover {
-  opacity: 0.9;
+body.dark .send-comment {
+  color: #0b1220;
 }
 
-/* --- Ensure comment input is usable --- */
-.commentInput {
-  pointer-events: auto !important;
-  opacity: 1 !important;
+.send-comment:hover {
+  background: var(--brand-hover);
 }
 
-/* --- Notification bell (top-right) --- */
-.header {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
+.send-comment:active {
+  transform: scale(0.95);
 }
 
-/* Bell hidden by default, JS will control */
-#notifBell {
-  display: none;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 50%;
-  width: 42px;
-  height: 42px;
-  font-size: 18px;
-  cursor: pointer;
+/* Skeleton Loader & Empty States */
+.skeleton-post {
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-/* Dark mode bell */
-body.dark #notifBell {
-  background: #020617;
-  border-color: #1e293b;
-  color: #e5e7eb;
-}
-/* =========================
-   📱 MOBILE POLISH (APPEND ONLY)
-========================= */
-
-@media (max-width: 768px) {
-
-  /* Prevent iOS input zoom */
-  input,
-  textarea,
-  button {
-    font-size: 16px;
-  }
-
-  /* Header spacing */
-  .header {
-    padding: 20px 16px;
-    font-size: 26px;
-  }
-
-  /* Container breathing room */
-  .container {
-    padding: 0 14px 120px;
-  }
-
-  /* Auth inputs spacing */
-  #authSection input {
-    margin-bottom: 12px;
-  }
-
-  /* Post composer */
-  #postInput {
-    min-height: 90px;
-  }
-
-  #postBtn {
-    margin-top: 6px;
-    padding: 14px 22px;
-  }
-
-  /* Post card */
-  .post {
-    padding: 18px;
-    border-radius: 22px;
-  }
-
-  /* Username & avatar */
-  .avatar {
-    width: 38px;
-    height: 38px;
-    font-size: 14px;
-  }
-
-  .post-username {
-    font-size: 14px;
-  }
-
-  .post-time {
-    font-size: 11px;
-  }
-
-  /* Post text readability */
-  .post-text {
-    font-size: 15px;
-    line-height: 1.65;
-  }
-
-  /* Like button tap target */
-  .likeBtn {
-    padding: 10px 20px;
-    font-size: 14px;
-  }
-
-  /* Comments layout */
-  .comment-box {
-    gap: 6px;
-  }
-
-  .commentInput {
-    padding: 12px 16px;
-  }
-
-  .sendCommentBtn {
-    padding: 12px 18px;
-  }
-
-  /* Notification panel */
-  #notifications {
-    margin-top: 24px;
-  }
-
-  #notifications h3 {
-    font-size: 15px;
-  }
-
-  /* Footer spacing */
-  #footer {
-    margin-top: 40px;
-    padding-bottom: 24px;
-  }
-
-  /* Theme toggle reposition (thumb friendly) */
-  .theme-toggle {
-    bottom: 18px;
-    right: 18px;
-    width: 44px;
-    height: 44px;
-  }
-}
-
-/* =========================
-   📱 iOS SMOOTHNESS
-========================= */
-
-/* Momentum scrolling */
-body {
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Tap highlight removal */
-button,
-input,
-textarea {
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* Better focus visibility */
-input:focus,
-textarea:focus {
-  outline: none;
-  border-color: #2563eb;
-}
-
-/* =========================
-   📱 SAFE AREA (iPhone notch)
-========================= */
-
-@supports (padding: env(safe-area-inset-bottom)) {
-  .container {
-    padding-bottom: calc(120px + env(safe-area-inset-bottom));
-  }
-
-  .theme-toggle {
-    bottom: calc(18px + env(safe-area-inset-bottom));
-  }
-}
-/* =========================
-   ✨ MICRO-ANIMATIONS & POLISH (APPEND ONLY)
-========================= */
-
-/* ---------- GLOBAL TRANSITIONS ---------- */
-button,
-input,
-textarea {
-  transition: background-color 0.25s ease,
-              border-color 0.25s ease,
-              transform 0.15s ease,
-              box-shadow 0.25s ease,
-              opacity 0.25s ease;
-}
-
-/* ---------- HEADER POLISH ---------- */
-.header {
-  position: relative;
-  justify-content: center !important;
-}
-
-/* Center title even with bell */
-.header span {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  letter-spacing: -0.4px;
-  background: linear-gradient(135deg, #2563eb, #22d3ee);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: titleFade 0.9s ease both;
-}
-
-/* Bell stays right */
-#notifBell {
-  position: absolute;
-  right: 16px;
-}
-
-/* Title entrance */
-@keyframes titleFade {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
-/* ---------- POST ENTRANCE ---------- */
-.post {
-  animation: postIn 0.45s ease both;
-}
-
-@keyframes postIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ---------- BUTTON PRESS FEEDBACK ---------- */
-button:active {
-  transform: scale(0.96);
-}
-
-/* ---------- LIKE BUTTON POP ---------- */
-.likeBtn.liked {
-  animation: likePop 0.25s ease;
-}
-
-@keyframes likePop {
-  0%   { transform: scale(1); }
-  50%  { transform: scale(1.15); }
-  100% { transform: scale(1); }
-}
-
-/* ---------- COMMENT SEND BOUNCE ---------- */
-.sendCommentBtn:active {
-  transform: scale(0.94);
-}
-
-/* ---------- INPUT FOCUS GLOW ---------- */
-input:focus,
-textarea:focus {
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-}
-
-/* ---------- NOTIFICATION BELL PULSE ---------- */
-#notifBell {
-  animation: bellIdle 4s ease-in-out infinite;
-}
-
-@keyframes bellIdle {
-  0%, 90%, 100% { transform: scale(1); }
-  95% { transform: scale(1.12); }
-}
-
-/* ---------- NOTIFICATION PANEL FADE ---------- */
-#notifications {
-  animation: fadeSlide 0.3s ease both;
-}
-
-@keyframes fadeSlide {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ---------- THEME TOGGLE FLOAT ---------- */
-.theme-toggle {
-  animation: floatToggle 3.5s ease-in-out infinite;
-}
-
-@keyframes floatToggle {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-
-/* ---------- SKELETON SMOOTH ---------- */
-.skeleton::after {
-  animation: shimmer 1.4s infinite;
-}
-
-/* ---------- MOBILE TOUCH POLISH ---------- */
-@media (max-width: 768px) {
-
-  .header span {
-    font-size: 26px;
-  }
-
-  .post {
-    animation-duration: 0.35s;
-  }
-
-  #notifBell {
-    right: 12px;
-  }
-}
-/* =========================
-   📱 MOBILE LOGIN HEADER FIX
-   (APPEND ONLY – SAFE)
-========================= */
-
-@media (max-width: 768px) {
-
-  /* Let header flow naturally on mobile */
-  .header {
-    flex-direction: column;
-    justify-content: center !important;
-    padding-top: 28px;
-    padding-bottom: 12px;
-  }
-
-  /* Remove absolute positioning on mobile */
-  .header span {
-    position: static !important;
-    transform: none !important;
-    display: block;
-    text-align: center;
-    margin-bottom: 14px;
-  }
-
-  /* Hide bell spacing issues on login */
-  #notifBell {
-    position: static;
-    margin-top: 8px;
-  }
-
-  /* Push auth form down slightly */
-  #authSection {
-    margin-top: 12px;
-  }
-}
-/* =========================
-   🎨 FUNKY DOODLE BACKGROUND (LOGIN ONLY)
-   CSS-ONLY | APPEND-ONLY
-========================= */
-
-/* Base doodle layer */
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-
-/* Show doodles ONLY when login screen is visible */
-body:not(.dark) #authSection:not([style*="display: none"]) ~ * ,
-body #authSection:not([style*="display: none"]) {
-  position: relative;
-  z-index: 2;
-}
-
-body #authSection:not([style*="display: none"]) ~ body::before,
-body #authSection:not([style*="display: none"]) ~ body::after {
-  opacity: 1;
-}
-
-/* Doodle Layer 1 */
-body::before {
-  background:
-    radial-gradient(circle at 20% 30%, rgba(37,99,235,0.12) 0 20px, transparent 22px),
-    radial-gradient(circle at 80% 20%, rgba(34,211,238,0.14) 0 18px, transparent 20px),
-    radial-gradient(circle at 60% 70%, rgba(99,102,241,0.12) 0 24px, transparent 26px),
-    radial-gradient(circle at 30% 80%, rgba(22,163,74,0.12) 0 16px, transparent 18px);
-  animation: doodleFloatSlow 18s linear infinite;
-}
-
-/* Doodle Layer 2 */
-body::after {
-  background:
-    radial-gradient(circle at 70% 40%, rgba(14,165,233,0.10) 0 14px, transparent 16px),
-    radial-gradient(circle at 40% 60%, rgba(236,72,153,0.10) 0 20px, transparent 22px),
-    radial-gradient(circle at 85% 75%, rgba(234,179,8,0.10) 0 12px, transparent 14px);
-  animation: doodleFloatFast 12s ease-in-out infinite;
-}
-
-/* Floating animations */
-@keyframes doodleFloatSlow {
-  0% { transform: translateY(0) translateX(0); }
-  50% { transform: translateY(-20px) translateX(10px); }
-  100% { transform: translateY(0) translateX(0); }
-}
-
-@keyframes doodleFloatFast {
-  0% { transform: translateY(0) translateX(0); }
-  50% { transform: translateY(15px) translateX(-12px); }
-  100% { transform: translateY(0) translateX(0); }
-}
-
-/* =========================
-   📱 MOBILE TUNING
-========================= */
-@media (max-width: 768px) {
-  body::before,
-  body::after {
-    opacity: 0.6;
-  }
-}
-/* =========================
-   🧊 LIQUID GLASS LOGIN (APPLE-STYLE)
-   LOGIN SCREEN ONLY | APPEND-ONLY
-========================= */
-
-/* Glass base — LOGIN ONLY */
-#authSection {
-  position: relative;
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border-radius: 28px;
-  padding: 28px 22px;
-  box-shadow:
-    0 20px 60px rgba(0, 0, 0, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-}
-
-/* Subtle glass edge highlight */
-#authSection::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(
-    180deg,
-    rgba(255,255,255,0.6),
-    rgba(255,255,255,0.15)
-  );
-  pointer-events: none;
-  opacity: 0.6;
-}
-
-/* Inputs sit nicely on glass */
-#authSection input {
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(6px);
-}
-
-/* =========================
-   🌙 DARK MODE GLASS
-========================= */
-
-body.dark #authSection {
-  background: rgba(2, 6, 23, 0.55);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  box-shadow:
-    0 20px 60px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-body.dark #authSection::before {
-  background: linear-gradient(
-    180deg,
-    rgba(255,255,255,0.12),
-    rgba(255,255,255,0.02)
-  );
-}
-
-body.dark #authSection input {
-  background: rgba(15, 23, 42, 0.65);
-}
-
-/* =========================
-   📱 MOBILE TUNING
-========================= */
-
-@media (max-width: 768px) {
-  #authSection {
-    padding: 24px 18px;
-    border-radius: 26px;
-  }
-}
-
-/* =========================
-   🧼 FALLBACK (NO BLUR SUPPORT)
-========================= */
-
-@supports not ((backdrop-filter: blur(1px))) {
-  #authSection {
-    background: rgba(255, 255, 255, 0.92);
-  }
-
-  body.dark #authSection {
-    background: rgba(2, 6, 23, 0.92);
-  }
-}
-/* =========================
-   🧠 LOGO UPGRADE – CORPORATE MAJDOOR
-   APPEND-ONLY | BRAND POLISH
-========================= */
-
-/* Base logo text */
-.header span {
-  font-weight: 800;
-  font-size: clamp(26px, 4vw, 34px);
-  letter-spacing: -0.6px;
-  text-align: center;
-  white-space: nowrap;
-  position: relative;
-  display: inline-block;
-  line-height: 1.05;
-
-  /* Apple-ish feel */
-  font-family:
-    -apple-system,
-    BlinkMacSystemFont,
-    "SF Pro Display",
-    "Segoe UI",
-    system-ui,
-    sans-serif;
-
-  /* Liquid gradient */
-  background: linear-gradient(
-    120deg,
-    #2563eb,
-    #22d3ee,
-    #6366f1,
-    #2563eb
-  );
-  background-size: 300% 300%;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-
-  animation:
-    logoShimmer 8s ease-in-out infinite,
-    logoFadeIn 0.8s ease both;
-}
-
-/* Subtle glow */
-.header span::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  background: radial-gradient(
-    circle at center,
-    rgba(37,99,235,0.18),
-    transparent 60%
-  );
-  filter: blur(14px);
-  opacity: 0.6;
-  z-index: -1;
-  transition: opacity 0.3s ease;
-}
-
-/* Hover / tap feedback */
-.header span:hover::after,
-.header span:active::after {
-  opacity: 1;
-}
-
-/* Fade-in */
-@keyframes logoFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Liquid shimmer */
-@keyframes logoShimmer {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-/* =========================
-   🌙 DARK MODE LOGO
-========================= */
-
-body.dark .header span {
-  background: linear-gradient(
-    120deg,
-    #93c5fd,
-    #67e8f9,
-    #a5b4fc,
-    #93c5fd
-  );
-  background-size: 300% 300%;
-}
-
-body.dark .header span::after {
-  background: radial-gradient(
-    circle at center,
-    rgba(147,197,253,0.18),
-    transparent 60%
-  );
-}
-
-/* =========================
-   📱 MOBILE REFINEMENT
-========================= */
-
-@media (max-width: 768px) {
-  .header span {
-    font-size: 28px;
-    letter-spacing: -0.4px;
-  }
-}
-/* =========================
-   🛠 LOGO DARK MODE GLITCH FIX
-   SAFARI / iOS SAFE — APPEND ONLY
-========================= */
-
-/* Stop shimmer animation in dark mode (prevents flicker) */
-body.dark .header span {
-  animation: logoFadeIn 0.8s ease both !important;
-  background-size: 100% 100% !important;
-}
-
-/* Reduce glow repaint in dark mode */
-body.dark .header span::after {
-  opacity: 0.35;
-  filter: blur(10px);
-}
-
-/* Force stable text rendering */
-body.dark .header span {
-  -webkit-text-fill-color: transparent;
-  will-change: auto;
-}
-
-/* Extra Safari stability */
-@supports (-webkit-touch-callout: none) {
-  body.dark .header span {
-    transform: translateZ(0);
-  }
-}
-/* =========================
-   🖥 DESKTOP HEADER CENTER FIX
-   (APPEND ONLY – SAFE)
-========================= */
-
-/* Use grid for true centering on desktop */
-@media (min-width: 769px) {
-  .header {
-    display: grid !important;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    position: relative;
-  }
-
-  /* Center title properly */
-  .header span {
-    position: static !important;
-    transform: none !important;
-    grid-column: 2;
-    justify-self: center;
-  }
-
-  /* Bell stays right but doesn't affect centering */
-  #notifBell {
-    position: static !important;
-    grid-column: 3;
-    justify-self: end;
-  }
-}
-/* =========================
-   🛠 iOS DARK MODE LOGO BUG FIX
-   (PREVENT BLUE RECTANGLE)
-========================= */
-
-/* Disable gradient clipping in dark mode */
-body.dark .header span {
-  background: none !important;
-  -webkit-background-clip: initial !important;
-  -webkit-text-fill-color: #e5e7eb !important;
-  color: #e5e7eb !important;
-  text-shadow:
-    0 0 12px rgba(99,102,241,0.35),
-    0 0 28px rgba(34,211,238,0.25);
-}
-
-/* Remove glow layer that causes repaint blocks */
-body.dark .header span::after {
-  content: none !important;
-}
-
-/* Extra WebKit stability */
-@supports (-webkit-touch-callout: none) {
-  body.dark .header span {
-    transform: translateZ(0);
-    will-change: auto;
-  }
-}
-/* =========================
-   🧭 TOP APP BAR (APPEND ONLY)
-========================= */
-
-.app-bar {
-  position: sticky;
-  top: 0;
-  z-index: 200;
-  height: 64px;
-  padding: 0 16px;
-
-  background: rgba(255,255,255,0.75);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-
-  border-bottom: 1px solid rgba(0,0,0,0.06);
-
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-}
-
-/* Dark mode bar */
-body.dark .app-bar {
-  background: rgba(2,6,23,0.75);
-  border-bottom: 1px solid rgba(255,255,255,0.08);
-}
-
-/* =========================
-   👤 PROFILE BUTTON (LEFT)
-========================= */
-
-.profile-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-
-.profile-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-
-  background: linear-gradient(135deg, #2563eb, #22d3ee);
-  color: #ffffff;
-
+.skeleton-row {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
+}
 
+.skeleton-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-pill);
+}
+
+.skeleton-line {
+  height: 12px;
+  border-radius: 6px;
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-muted) 25%,
+    var(--surface-hover) 50%,
+    var(--surface-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite ease-in-out;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 44px 20px;
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--text-muted);
+}
+
+.empty-state svg {
+  margin: 0 auto 12px;
+  opacity: 0.55;
+}
+
+.empty-state h3 {
+  font-size: 16px;
   font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.empty-state p {
   font-size: 14px;
 }
 
-/* Dark mode avatar */
-body.dark .profile-avatar {
-  background: linear-gradient(135deg, #93c5fd, #67e8f9);
-  color: #020617;
-}
-
-/* =========================
-   📂 PROFILE MENU
-========================= */
-
-.profile-menu {
-  position: fixed;
-  top: 64px;
-  left: 16px;
-  z-index: 300;
-
-  min-width: 200px;
-  border-radius: 16px;
-
-  background: rgba(255,255,255,0.9);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-
-  box-shadow: 0 20px 50px rgba(0,0,0,0.15);
-  border: 1px solid rgba(0,0,0,0.08);
-
-  padding: 8px;
+/* =========================================================
+   Profile Page
+========================================================= */
+.profile-page {
+  overflow: hidden;
   display: none;
 }
 
-body.dark .profile-menu {
-  background: rgba(2,6,23,0.92);
-  border-color: rgba(255,255,255,0.08);
+.profile-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
 }
 
-/* Menu items */
-.profile-item {
-  width: 100%;
-  background: none;
-  border: none;
-  padding: 12px 14px;
-  text-align: left;
-  font-size: 14px;
-  border-radius: 10px;
+.pill-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background-color var(--transition);
+}
+
+.pill-back-btn:hover {
+  background: var(--surface-hover);
+}
+
+.profile-cover {
+  position: relative;
+  height: 184px;
+  background: linear-gradient(135deg, #0284c7 0%, #0f2d4a 100%);
+  background-size: cover;
+  background-position: center;
   cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 12px;
 }
 
-.profile-item:hover {
-  background: rgba(37,99,235,0.1);
+.profile-cover.readonly {
+  cursor: default;
 }
 
-.profile-item.logout {
-  color: #ef4444;
+.cover-placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 42, 0.55);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+  transition: opacity var(--transition);
 }
 
-/* =========================
-   🔄 PROFILE MENU OPEN STATE
-========================= */
-
-.profile-menu.open {
-  display: block;
-  animation: profileDrop 0.25s ease both;
+.profile-cover.has-image .cover-placeholder {
+  opacity: 0;
 }
 
-@keyframes profileDrop {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.profile-cover.has-image:not(.readonly):hover .cover-placeholder {
+  opacity: 1;
 }
 
-/* =========================
-   📱 MOBILE TUNING
-========================= */
-
-@media (max-width: 768px) {
-
-  .app-bar {
-    height: 60px;
-    padding: 0 14px;
-  }
-
-  .profile-avatar {
-    width: 36px;
-    height: 36px;
-  }
-
-  .profile-menu {
-    left: 12px;
-    right: 12px;
-  }
+.profile-cover.readonly .cover-placeholder {
+  display: none;
 }
 
-/* =========================
-   🔐 LOGIN SCREEN
-   Hide app bar completely
-========================= */
-
-#authSection:not([style*="display: none"]) ~ .app-bar,
-#authSection:not([style*="display: none"]) ~ .profile-menu {
-  display: none !important;
-}
-/* =========================
-   🛑 AUTH SCREEN UI GUARD
-   Hide profile & menus on login
-   APPEND-ONLY | SAFE
-========================= */
-
-/* When auth section is visible, kill profile UI */
-#authSection:not([style*="display: none"]) ~ * #profileBtn,
-#authSection:not([style*="display: none"]) ~ * #profileMenu {
-  display: none !important;
+.profile-info {
+  padding: 0 20px 18px;
 }
 
-/* Extra safety for Safari early paint */
-body #authSection:not([style*="display: none"]) #profileMenu {
-  display: none !important;
+.profile-avatar-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -46px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
 }
 
-/* Header stays clean on login */
-#authSection:not([style*="display: none"]) ~ .header {
+.profile-avatar-large {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-pill);
+  border: 4px solid var(--surface);
+  background: linear-gradient(135deg, #0284c7, #0f2d4a);
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+  font-size: 36px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+
+.profile-avatar-large.readonly {
+  cursor: default;
+}
+
+.avatar-edit-badge {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-xs);
+}
+
+.profile-avatar-large.readonly .avatar-edit-badge {
+  display: none;
+}
+
+.profile-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.profile-info h2 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.profile-meta {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.profile-bio {
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  margin-top: 10px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.profile-social-stats {
+  display: flex;
+  gap: 24px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.profile-social-stats div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.profile-social-stats strong {
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-social-stats span {
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.profile-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.profile-tab {
+  position: relative;
+  padding: 12px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: color var(--transition), background-color var(--transition);
+}
+
+.profile-tab:hover {
+  color: var(--text);
+}
+
+.profile-tab.active {
+  color: var(--brand-text);
+  background: var(--surface);
+}
+
+.profile-tab.active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  right: 20%;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--brand);
+}
+
+.profile-tab-content {
+  padding: 16px;
+}
+
+.profile-posts-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-about-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.about-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.about-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.about-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.about-value {
+  font-size: 14.5px;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.profile-media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.media-tile {
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  position: relative;
+}
+
+.media-tile img,
+.media-tile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.media-tile img {
+  cursor: zoom-in;
+}
+
+/* =========================================================
+   Floating Team Chat Drawer
+========================================================= */
+.chat-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: min(370px, calc(100vw - 24px));
+  height: min(520px, calc(100dvh - 100px));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 350;
+  opacity: 0;
+  transform: translateY(20px) scale(0.97);
   pointer-events: none;
+  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* But logo remains visible */
-#authSection:not([style*="display: none"]) ~ .header span {
+.chat-panel.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
   pointer-events: auto;
 }
 
-/* =========================
-   📱 MOBILE REFINEMENT
-========================= */
-
-@media (max-width: 768px) {
-  #authSection:not([style*="display: none"]) ~ .header {
-    margin-bottom: 8px;
-  }
-}
-/* =========================
-   🔐 AUTH STATE UI CONTROL
-   UNIVERSAL FIX (PC + MOBILE)
-   APPEND ONLY
-========================= */
-
-/* LOGGED OUT — HIDE PROFILE COMPLETELY */
-body.is-logged-out .profile-btn,
-body.is-logged-out .profile-avatar,
-body.is-logged-out #profileBtn,
-body.is-logged-out #profileMenu {
-  display: none !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-
-/* LOGGED IN — ALLOW PROFILE */
-body.is-authenticated .profile-btn {
-  display: inline-flex !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-}
-/* =========================
-   🔐 HEADER AUTH GATING
-   FINAL FIX (PC + MOBILE)
-========================= */
-
-/* Hide profile when logged out */
-body.is-logged-out .profile-btn {
-  display: none !important;
-}
-
-/* Show profile only when logged in */
-body.is-authenticated .profile-btn {
-  display: inline-flex;
-}
-
-/* Profile button styling */
-.profile-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-
-/* Avatar circle */
-.profile-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb, #22d3ee);
-  color: #fff;
-  font-weight: 700;
+.chat-header {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-header);
+}
+
+.chat-header h3 {
   font-size: 15px;
-}
-/* =========================
-   📱 iOS APP BAR FIX (FINAL)
-   APPEND ONLY – SAFE
-========================= */
-
-/* Define app bar height */
-:root {
-  --app-bar-height: 72px;
-}
-
-/* App bar spacing for mobile */
-@media (max-width: 768px) {
-
-  /* Make header a true app bar */
-  .header.app-bar {
-    height: var(--app-bar-height);
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: 8px;
-    align-items: flex-end;
-  }
-
-  /* Center logo optically (Apple-style) */
-  .header.app-bar span {
-    margin-top: 2px;
-    line-height: 1;
-  }
-
-  /* Notification bell optical alignment */
-  #notifBell {
-    align-self: center;
-    transform: translateY(-2px);
-  }
-
-  /* Profile avatar alignment */
-  .profile-btn {
-    align-self: center;
-    transform: translateY(-2px);
-  }
-
-  /* Push main content below app bar */
-  .container {
-    padding-top: calc(var(--app-bar-height) + 12px);
-  }
-}
-
-/* =========================
-   📱 iOS SAFARI EXTRA FIX
-========================= */
-
-/* Prevent Safari from compressing layout */
-@supports (-webkit-touch-callout: none) {
-  body {
-    min-height: 100vh;
-    min-height: -webkit-fill-available;
-  }
-}
-/* =========================
-   📱 iOS FINAL FIX – REAL APP BAR
-   THIS FIXES THE ISSUE FOR REAL
-========================= */
-
-@media (max-width: 768px) {
-
-  /* Fix the header to the top (iOS app style) */
-  .header.app-bar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-
-    height: 72px;
-    padding-top: env(safe-area-inset-top);
-
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-
-    background: rgba(255, 255, 255, 0.65);
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-    z-index: 1000;
-  }
-
-  /* Dark mode app bar */
-  body.dark .header.app-bar {
-    background: rgba(2, 6, 23, 0.65);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  }
-
-  /* Center logo INSIDE fixed bar */
-  .header.app-bar span {
-    position: absolute !important;
-    left: 50%;
-    bottom: 12px;
-    transform: translateX(-50%);
-    line-height: 1;
-  }
-
-  /* Left profile button */
-  .profile-btn {
-    margin-left: 12px;
-    margin-bottom: 8px;
-  }
-
-  /* Right notification bell */
-  #notifBell {
-    margin-right: 12px;
-    margin-bottom: 8px;
-  }
-
-  /* Push content BELOW fixed header */
-  .container {
-    padding-top: calc(72px + env(safe-area-inset-top) + 12px);
-  }
-}
-
-/* =========================
-   🧠 SAFARI HEIGHT STABILITY
-========================= */
-
-@supports (-webkit-touch-callout: none) {
-  body {
-    min-height: 100vh;
-    min-height: -webkit-fill-available;
-  }
-}
-/* =========================
-   🍎 iOS SAFARI – FINAL HEADER ALIGNMENT FIX
-   ABSOLUTE CENTERING (APPLE WAY)
-========================= */
-
-@media (max-width: 768px) {
-
-  /* Header becomes positioning context */
-  .header.app-bar {
-    justify-content: space-between !important;
-  }
-
-  /* FORCE logo to true visual center */
-  .header.app-bar span {
-    position: absolute !important;
-    left: 50% !important;
-    top: calc(env(safe-area-inset-top) + 36px);
-    transform: translateX(-50%) !important;
-    margin: 0 !important;
-    pointer-events: none;
-  }
-
-  /* Left profile button */
-  .profile-btn {
-    position: relative;
-    z-index: 2;
-  }
-
-  /* Right notification bell */
-  #notifBell {
-    position: relative;
-    z-index: 2;
-  }
-}
-/* =========================
-   📱 iOS HEADER FINAL ALIGN FIX
-   PROFILE + LOGO + BELL INLINE
-========================= */
-
-@media (max-width: 768px) {
-
-  .header.app-bar {
-    display: flex !important;
-    align-items: center;
-  }
-
-  /* LEFT: profile */
-  .profile-btn {
-    width: 44px;
-    height: 44px;
-    flex: 0 0 44px;
-  }
-
-  /* RIGHT: notification */
-  #notifBell {
-    width: 44px;
-    height: 44px;
-    flex: 0 0 44px;
-  }
-
-  /* CENTER: logo container */
-  .header.app-bar span {
-    flex: 1 1 auto;
-    text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-/* =========================
-   📱 MOBILE BOTTOM BAR (INSTAGRAM STYLE)
-========================= */
-
-.bottom-bar {
-  display: none;
-}
-
-@media (max-width: 768px) {
-
-  .bottom-bar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: env(safe-area-inset-bottom);
-    height: 64px;
-    background: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-top: 1px solid rgba(0,0,0,0.06);
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    z-index: 200;
-  }
-
-  body.dark .bottom-bar {
-    background: rgba(2, 6, 23, 0.75);
-    border-top: 1px solid rgba(255,255,255,0.08);
-  }
-
-  .bottom-btn {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: none;
-    background: transparent;
-    font-size: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-
-  .bottom-btn:active {
-    transform: scale(0.92);
-  }
-
-  /* Push content above bar */
-  .container {
-    padding-bottom: calc(140px + env(safe-area-inset-bottom));
-  }
-
-  /* Hide TOP buttons on mobile */
-  .header .profile-btn,
-  .header #notifBell,
-  .theme-toggle {
-    display: none !important;
-  }
-}
-/* =========================
-   📱 BOTTOM APP BAR (INSTAGRAM STYLE)
-   MOBILE ONLY | APPEND-ONLY
-========================= */
-
-.bottom-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: env(safe-area-inset-bottom);
-  height: 64px;
-  display: none;
-  align-items: center;
-  justify-content: space-around;
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-top: 1px solid rgba(0,0,0,0.06);
-  z-index: 999;
-}
-
-/* Dark mode */
-body.dark .bottom-bar {
-  background: rgba(2, 6, 23, 0.75);
-  border-top: 1px solid rgba(255,255,255,0.08);
-}
-
-/* Buttons */
-.bottom-btn {
-  background: none;
-  border: none;
-  font-size: 22px;
-  cursor: pointer;
-  padding: 8px;
-}
-
-/* Avatar */
-.bottom-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb, #22d3ee);
-  color: #fff;
   font-weight: 700;
+  line-height: 1.2;
+}
+
+.chat-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.chat-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg);
+}
+
+.chat-empty {
+  margin: auto;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  padding: 20px;
+}
+
+.chat-msg {
+  max-width: 82%;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.chat-msg.mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.chat-meta {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  padding: 0 4px;
 }
 
-/* Show ONLY on mobile + logged in */
-@media (max-width: 768px) {
-  body.is-authenticated .bottom-bar {
-    display: flex;
+.chat-name {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.chat-bubble {
+  position: relative;
+  padding: 9px 13px;
+  border-radius: 16px;
+  border-bottom-left-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.chat-msg.mine .chat-bubble {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 5px;
+}
+
+body.dark .chat-msg.mine .chat-bubble {
+  color: #0b1220;
+}
+
+.chat-delete-btn {
+  opacity: 0;
+  color: var(--text-muted);
+  padding: 2px;
+  border-radius: 4px;
+  transition: opacity var(--transition), color var(--transition);
+}
+
+.chat-msg:hover .chat-delete-btn,
+.chat-delete-btn:focus-visible {
+  opacity: 1;
+}
+
+.chat-delete-btn:hover {
+  color: var(--danger);
+}
+
+@media (hover: none) {
+  .chat-delete-btn {
+    opacity: 0.75;
   }
 }
 
-/* Never show on login */
-body.is-logged-out .bottom-bar {
-  display: none !important;
-}
-
-/* Push content above bar */
-@media (max-width: 768px) {
-  .container {
-    padding-bottom: calc(140px + env(safe-area-inset-bottom));
-  }
-}
-/* =========================
-   📱 LOGIN HEADER SAFETY FIX
-========================= */
-
-@media (max-width: 768px) {
-  body.is-logged-out .header {
-    padding-top: calc(24px + env(safe-area-inset-top));
-    padding-bottom: 20px;
-  }
-}
-/* Hide top controls on mobile (use bottom bar instead) */
-@media (max-width: 768px) {
-  .profile-btn,
-  #notifBell {
-    display: none !important;
-  }
-}
-/* =========================================================
-   🧱 FINAL AUTHORITY LAYER — CORPORATE MAJDOOR
-   DO NOT MOVE | DO NOT EDIT ABOVE THIS
-   This layer overrides all conflicting legacy rules
-========================================================= */
-
-/* -------------------------
-   GLOBAL STABILITY
-------------------------- */
-html, body {
-  width: 100%;
-  overflow-x: hidden;
-}
-
-/* -------------------------
-   HEADER — SINGLE SOURCE
-------------------------- */
-.header.app-bar {
-  display: grid !important;
-  grid-template-columns: auto 1fr auto !important;
-  align-items: center !important;
-  height: 64px !important;
-}
-
-/* Center logo ALWAYS */
-.header.app-bar span {
-  position: static !important;
-  transform: none !important;
-  grid-column: 2 !important;
-  justify-self: center !important;
-  pointer-events: auto !important;
-}
-
-/* Left profile */
-.header.app-bar .profile-btn {
-  grid-column: 1 !important;
-}
-
-/* Right bell */
-.header.app-bar #notifBell {
-  grid-column: 3 !important;
-  justify-self: end !important;
-}
-
-/* -------------------------
-   MOBILE HEADER LOCK
-------------------------- */
-@media (max-width: 768px) {
-
-  .header.app-bar {
-    position: fixed !important;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 72px !important;
-    padding-top: env(safe-area-inset-top) !important;
-    z-index: 1000 !important;
-  }
-
-  .container {
-    padding-top: calc(72px + env(safe-area-inset-top) + 12px) !important;
-  }
-
-  /* Hide top controls (bottom bar only) */
-  .header.app-bar .profile-btn,
-  .header.app-bar #notifBell,
-  .theme-toggle {
-    display: none !important;
-  }
-}
-
-/* -------------------------
-   BOTTOM BAR — ONE TRUE BAR
-------------------------- */
-
-/* Disable duplicate bottom bars */
-.bottom-bar:not(:last-of-type) {
-  display: none !important;
-}
-
-/* Only show when logged in + mobile */
-@media (max-width: 768px) {
-  body.is-authenticated .bottom-bar:last-of-type {
-    display: flex !important;
-  }
-}
-
-/* -------------------------
-   FOOTER — ALWAYS VISIBLE
-------------------------- */
-#footer {
-  position: relative !important;
-  z-index: 1 !important;
-  margin-bottom: 80px !important;
-}
-
-/* Prevent bottom bar overlap */
-@media (max-width: 768px) {
-  #footer {
-    margin-bottom: calc(160px + env(safe-area-inset-bottom)) !important;
-  }
-}
-
-/* -------------------------
-   AUTH STATE — HARD LOCK
-------------------------- */
-
-/* Logged out */
-body.is-logged-out .profile-btn,
-body.is-logged-out #profileMenu,
-body.is-logged-out .bottom-bar {
-  display: none !important;
-}
-
-/* Logged in */
-body.is-authenticated .profile-btn {
-  display: inline-flex !important;
-}
-
-/* -------------------------
-   PROFILE MENU SAFETY
-------------------------- */
-.profile-menu {
-  z-index: 1200 !important;
-}
-
-/* -------------------------
-   NOTIFICATIONS PANEL
-------------------------- */
-#notifications {
-  position: relative !important;
-  z-index: 1100 !important;
-}
-
-/* -------------------------
-   DARK MODE CONSISTENCY
-------------------------- */
-body.dark {
-  background-color: #020617 !important;
-}
-
-/* -------------------------
-   DEBUG SAFETY (NO FLASH)
-------------------------- */
-body:not(.is-authenticated):not(.is-logged-out) .bottom-bar {
-  display: none !important;
-}
-/* =========================================================
-   ➕ ADD POST BUTTON (BOTTOM BAR)
-   APPEND ONLY
-========================================================= */
-
-.add-post-btn {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  font-size: 30px;
-  font-weight: 500;
-
-  background: linear-gradient(135deg, #2563eb, #22d3ee);
-  color: #ffffff;
-
+.chat-compose {
   display: flex;
   align-items: center;
-  justify-content: center;
-
-  box-shadow: 0 10px 30px rgba(37, 99, 235, 0.45);
-  transform: translateY(-18px);
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
 }
 
-.add-post-btn:active {
-  transform: translateY(-18px) scale(0.92);
+.chat-compose input {
+  flex: 1;
+  border-radius: var(--radius-pill);
+  padding: 10px 14px;
+  font-size: 14px;
 }
 
-/* Dark mode */
-body.dark .add-post-btn {
-  background: linear-gradient(135deg, #93c5fd, #67e8f9);
-  color: #020617;
+.chat-compose button {
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
 }
+
 /* =========================================================
-   📱 PROFILE BOTTOM SHEET
-   APPEND ONLY
+   Mobile Bottom Bar & Account Sheet
 ========================================================= */
+.bottom-bar {
+  display: none;
+}
 
-/* Overlay */
 .sheet-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 400;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease;
-  z-index: 998;
-}
-
-/* Sheet container */
-.profile-sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: -100%;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-radius: 22px 22px 0 0;
-  padding: 12px 16px 28px;
-  transition: bottom 0.35s ease;
-  z-index: 999;
-}
-
-/* Dark mode */
-body.dark .profile-sheet {
-  background: rgba(2, 6, 23, 0.96);
-}
-
-/* Open state */
-.profile-sheet.open {
-  bottom: 0;
+  transition: opacity 200ms ease;
 }
 
 .sheet-overlay.open {
@@ -1985,1516 +1912,328 @@ body.dark .profile-sheet {
   pointer-events: auto;
 }
 
-/* Handle */
+.profile-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 410;
+  background: var(--surface);
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  padding: 10px 14px calc(18px + var(--safe-bottom));
+  box-shadow: var(--shadow-lg);
+  transform: translateY(105%);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-sheet.open {
+  transform: translateY(0);
+}
+
 .sheet-handle {
-  width: 42px;
-  height: 5px;
-  border-radius: 999px;
-  background: #cbd5f5;
-  margin: 6px auto 14px;
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--border-strong);
+  margin: 0 auto 10px;
 }
 
-body.dark .sheet-handle {
-  background: #334155;
-}
-
-/* Items */
 .sheet-item {
   width: 100%;
-  background: none;
-  border: none;
-  padding: 14px 12px;
-  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
   text-align: left;
-  border-radius: 12px;
-  cursor: pointer;
 }
 
 .sheet-item:hover {
-  background: rgba(37, 99, 235, 0.08);
+  background: var(--surface-muted);
 }
 
 .sheet-item.logout {
-  color: #ef4444;
-}
-
-/* Desktop: disable completely */
-@media (min-width: 769px) {
-  .profile-sheet,
-  .sheet-overlay {
-    display: none !important;
-  }
-}
-/* =========================================================
-   ✅ BOTTOM BAR VISIBILITY — FINAL AUTH FIX
-   APPEND ONLY
-========================================================= */
-
-/* Mobile + logged in = show bottom bar */
-@media (max-width: 768px) {
-  body.is-authenticated .bottom-bar {
-    display: flex !important;
-    visibility: visible !important;
-    pointer-events: auto !important;
-  }
-}
-
-/* Logged out = NEVER show bottom bar */
-body.is-logged-out .bottom-bar {
-  display: none !important;
+  color: var(--danger);
 }
 
 /* =========================================================
-   🧠 HEADER LOGO IMAGE
-   APPEND ONLY
+   Modals & Lightbox
 ========================================================= */
-
-.app-logo {
-  height: 34px;
-  width: auto;
-  display: block;
-}
-
-/* Mobile size */
-@media (max-width: 768px) {
-  .app-logo {
-    height: 30px;
-  }
-}
-/* =========================================================
-   🩹 HEADER + LOGO OVERRIDE PATCH
-   SAFE APPEND — DO NOT REMOVE ABOVE CODE
-========================================================= */
-
-/* ---------- DISABLE LEGACY TEXT LOGO ---------- */
-.header span {
-  display: none !important;
-}
-
-/* ---------- SINGLE SOURCE APP BAR ---------- */
-.header.app-bar {
-  display: grid !important;
-  grid-template-columns: auto 1fr auto !important;
-  align-items: center !important;
-
-  height: 64px !important;
-  padding: 0 16px !important;
-
-  background: rgba(255, 255, 255, 0.75) !important;
-  backdrop-filter: blur(14px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
-
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
-  z-index: 1000 !important;
-}
-
-/* Dark mode bar */
-body.dark .header.app-bar {
-  background: rgba(2, 6, 23, 0.75) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-}
-
-/* ---------- LOGO IMAGE (FINAL AUTHORITY) ---------- */
-.app-logo {
-  height: 34px !important;
-  width: auto !important;
-  display: block !important;
-  justify-self: center !important;
-}
-
-/* ---------- HEADER BUTTONS ---------- */
-.header.app-bar .profile-btn {
-  grid-column: 1 !important;
-}
-
-.header.app-bar #notifBell {
-  grid-column: 3 !important;
-  justify-self: end !important;
-}
-
-/* ---------- MOBILE LOCK ---------- */
-@media (max-width: 768px) {
-
-  .header.app-bar {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-
-    height: 72px !important;
-    padding-top: env(safe-area-inset-top) !important;
-  }
-
-  /* Mobile logo size */
-  .app-logo {
-    height: 30px !important;
-  }
-
-  /* Push content below fixed header */
-  .container {
-    padding-top: calc(72px + env(safe-area-inset-top) + 12px) !important;
-  }
-
-  /* Top controls OFF — bottom bar only */
-  .header.app-bar .profile-btn,
-  .header.app-bar #notifBell,
-  .theme-toggle {
-    display: none !important;
-  }
-}
-/* =========================================================
-   🎯 FINAL LOGO CENTER + SIZE PATCH
-   SINGLE AUTHORITY — APPEND ONLY
-========================================================= */
-
-/* Kill any leftover text-logo rules */
-.header span {
-  display: none !important;
-}
-
-/* ---------- HEADER GRID (TRUE CENTER) ---------- */
-.header.app-bar {
-  display: grid !important;
-  grid-template-columns: 48px 1fr 48px !important;
-  align-items: center !important;
-  justify-items: center !important;
-}
-
-/* LEFT: profile slot */
-.header.app-bar .profile-btn {
-  grid-column: 1 !important;
-  justify-self: start !important;
-}
-
-/* CENTER: LOGO (SOURCE OF TRUTH) */
-.header.app-bar .app-logo {
-  grid-column: 2 !important;
-  justify-self: center !important;
-  margin: 0 auto !important;
-
-  /* SIZE — DESKTOP */
-  height: 40px !important;
-  width: auto !important;
-  display: block !important;
-}
-
-/* RIGHT: notification bell */
-.header.app-bar #notifBell {
-  grid-column: 3 !important;
-  justify-self: end !important;
-}
-
-/* ---------- MOBILE — FIXED APP BAR ---------- */
-@media (max-width: 768px) {
-
-  .header.app-bar {
-    position: fixed !important;
-    top: 0;
-    left: 0;
-    right: 0;
-
-    height: 72px !important;
-    padding-top: env(safe-area-inset-top) !important;
-
-    grid-template-columns: 48px 1fr 48px !important;
-  }
-
-  /* MOBILE LOGO SIZE */
-  .header.app-bar .app-logo {
-    height: 34px !important;
-  }
-
-  /* Hide top controls (use bottom bar only) */
-  .header.app-bar .profile-btn,
-  .header.app-bar #notifBell {
-    display: none !important;
-  }
-}
-
-/* ---------- SAFARI / iOS STABILITY ---------- */
-@supports (-webkit-touch-callout: none) {
-  .header.app-bar .app-logo {
-    transform: translateZ(0);
-  }
-}
-/* =========================================================
-   🔐 LOGIN PAGE — OR DIVIDER + BUTTON STACK
-   APPEND ONLY
-========================================================= */
-
-/* Divider */
-.auth-divider {
-  display: flex;
-  align-items: center;
-  text-align: center;
-  margin: 18px 0;
-  font-size: 13px;
-  color: #64748b;
-}
-
-/* Lines on both sides */
-.auth-divider::before,
-.auth-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: #e2e8f0;
-}
-
-.auth-divider::before {
-  margin-right: 12px;
-}
-
-.auth-divider::after {
-  margin-left: 12px;
-}
-
-/* Dark mode divider */
-body.dark .auth-divider {
-  color: #94a3b8;
-}
-
-body.dark .auth-divider::before,
-body.dark .auth-divider::after {
-  background: #1e293b;
-}
-
-/* Login stays primary */
-#loginBtn {
-  margin-top: 8px;
-}
-
-/* Sign up becomes secondary but clear */
-#signupBtn {
-  margin-top: 8px;
-  background: transparent !important;
-  color: #16a34a !important;
-  border: 2px solid #16a34a !important;
-}
-
-/* Hover / tap */
-#signupBtn:hover {
-  background: rgba(22, 163, 74, 0.08) !important;
-}
-/* =========================================================
-   🔐 LOGIN BUTTON LAYOUT FIX
-   Login → OR → Sign Up
-   APPEND ONLY – SAFE
-========================================================= */
-
-/* Wrap login buttons visually */
-#authSection {
-  display: flex;
-  flex-direction: column;
-}
-
-/* Login button spacing */
-#loginBtn {
-  margin-top: 10px;
-  margin-bottom: 14px;
-}
-
-/* OR separator */
-.auth-or {
-  text-align: center;
-  font-size: 14px;
-  color: #64748b;
-  margin: 6px 0 14px;
-  position: relative;
-}
-
-/* Optional subtle lines beside "or" */
-.auth-or::before,
-.auth-or::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  width: 40%;
-  height: 1px;
-  background: #e2e8f0;
-}
-
-.auth-or::before {
-  left: 0;
-}
-
-.auth-or::after {
-  right: 0;
-}
-
-/* Dark mode */
-body.dark .auth-or {
-  color: #94a3b8;
-}
-
-body.dark .auth-or::before,
-body.dark .auth-or::after {
-  background: #1e293b;
-}
-
-/* Signup button spacing */
-#signupBtn {
-  margin-top: 0;
-}
-
-/* Mobile breathing room */
-@media (max-width: 768px) {
-  #loginBtn {
-    margin-bottom: 16px;
-  }
-
-  .auth-or {
-    margin: 8px 0 16px;
-  }
-}
-/* =========================================================
-   🚑 FINAL BOTTOM BAR AUTHORITY FIX
-   THIS OVERRIDES EVERYTHING ABOVE
-========================================================= */
-
-/* Mobile only */
-@media (max-width: 768px) {
-
-  /* LOGGED IN = SHOW BOTTOM BAR */
-  body.is-authenticated .bottom-bar {
-    display: flex !important;
-    visibility: visible !important;
-    pointer-events: auto !important;
-    opacity: 1 !important;
-    position: fixed !important;
-    left: 0;
-    right: 0;
-    bottom: env(safe-area-inset-bottom) !important;
-    z-index: 9999 !important;
-  }
-
-  /* LOGGED OUT = HIDE COMPLETELY */
-  body.is-logged-out .bottom-bar {
-    display: none !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
-
-  /* Prevent header rules from killing bottom bar */
-  .header.app-bar ~ .bottom-bar {
-    display: flex !important;
-  }
-}
-
-/* =========================
-   🔐 FORCE LOGOUT VISIBILITY
-   MOBILE + DESKTOP (FINAL)
-========================= */
-
-/* Desktop menu logout */
-body.is-authenticated #profileMenu .logout {
-  display: block !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-}
-
-/* Mobile bottom sheet logout */
-body.is-authenticated #profileSheet .logout {
-  display: block !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-  color: #ef4444 !important;
-}
-
-/* Ensure sheet itself is visible */
-body.is-authenticated .profile-sheet.open {
-  display: block !important;
-}
-/* =========================================================
-   📱 PROFILE SHEET HEIGHT + SAFE AREA FIX
-   FIXES CUT-OFF LOGOUT BUTTON
-========================================================= */
-
-.profile-sheet {
-  max-height: calc(100vh - 120px);
-  overflow-y: auto;
-  padding-bottom: calc(32px + env(safe-area-inset-bottom));
-}
-
-/* Ensure logout is never clipped */
-.profile-sheet .sheet-item.logout {
-  margin-bottom: 12px;
-}
-
-/* iOS Safari momentum scrolling */
-@supports (-webkit-touch-callout: none) {
-  .profile-sheet {
-    -webkit-overflow-scrolling: touch;
-  }
-}
-/* =========================================================
-   📱 MOBILE PROFILE SHEET – SIZE & SAFETY FIX
-========================================================= */
-
-@media (max-width: 768px) {
-
-  .profile-sheet {
-    max-height: calc(100vh - 96px);
-    overflow-y: auto;
-
-    padding-bottom: calc(
-      48px + env(safe-area-inset-bottom)
-    );
-  }
-
-  /* Never let logout hide behind bottom bar */
-  .profile-sheet .sheet-item.logout {
-    margin-bottom: 24px;
-  }
-}
-
-/* iOS momentum scroll */
-@supports (-webkit-touch-callout: none) {
-  .profile-sheet {
-    -webkit-overflow-scrolling: touch;
-  }
-}
-/* =========================================================
-   🔔 NOTIFICATION CENTER (FINAL)
-========================================================= */
-
-#notifications {
+.modal-backdrop {
   position: fixed;
-  top: 72px;
-  right: 16px;
-
-  width: min(360px, calc(100vw - 32px));
-  max-height: 60vh;
-  overflow-y: auto;
-
-  background: rgba(255,255,255,0.96);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-
-  border-radius: 18px;
-  padding: 12px;
-  display: none;
-
-  box-shadow: 0 25px 60px rgba(0,0,0,0.18);
-  z-index: 1500;
-}
-
-/* Dark mode */
-body.dark #notifications {
-  background: rgba(2,6,23,0.96);
-}
-
-/* Individual notification */
-.notification {
-  padding: 12px 14px;
-  font-size: 14px;
-  border-radius: 12px;
-  background: rgba(37,99,235,0.06);
-  margin-bottom: 8px;
-}
-
-/* Empty state */
-.notification.empty {
-  text-align: center;
-  background: transparent;
-  color: #64748b;
-  font-size: 13px;
-}
-@media (max-width: 768px) {
-  #notifications {
-    top: auto;
-    bottom: calc(64px + env(safe-area-inset-bottom) + 12px);
-    right: 12px;
-    left: 12px;
-    width: auto;
-  }
-}
-/* =========================================================
-   🔔 DESKTOP NOTIFICATION BELL — TOP RIGHT CORNER (FINAL)
-========================================================= */
-
-@media (min-width: 769px) {
-
-  /* Make header the positioning context */
-  .header.app-bar {
-    position: relative !important;
-  }
-
-  /* Force bell to top-right corner */
-  #notifBell {
-    position: absolute !important;
-    top: 50%;
-    right: 16px;
-
-    transform: translateY(-50%);
-
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-
-    background: rgba(255,255,255,0.9);
-    border: 1px solid #e2e8f0;
-    cursor: pointer;
-    z-index: 2000;
-  }
-
-  body.dark #notifBell {
-    background: rgba(2,6,23,0.9);
-    border-color: #1e293b;
-    color: #e5e7eb;
-  }
-}
-/* =========================================================
-   📱 MOBILE NOTIFICATION PANEL — VISIBLE & CLEAR
-========================================================= */
-
-@media (max-width: 768px) {
-  #notifications {
-    position: fixed !important;
-    left: 12px;
-    right: 12px;
-
-    bottom: calc(64px + env(safe-area-inset-bottom) + 12px);
-    top: auto !important;
-
-    max-height: 50vh;
-    overflow-y: auto;
-
-    z-index: 2000 !important;
-  }
-}
-/* =========================================================
-   🔔 DESKTOP BELL — PERFECT VERTICAL ALIGNMENT WITH AVATAR
-========================================================= */
-
-@media (min-width: 769px) {
-
-  /* Ensure header uses same alignment baseline */
-  .header.app-bar {
-    display: flex !important;
-    align-items: center !important;
-  }
-
-  /* Profile avatar baseline */
-  .profile-btn {
-    display: flex;
-    align-items: center;
-  }
-
-  /* Bell baseline — MATCH avatar */
-  #notifBell {
-    position: absolute !important;
-    right: 16px;
-    top: 50%;
-
-    transform: translateY(-50%); /* true center */
-
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-
-    width: 42px;
-    height: 42px;
-    line-height: 1; /* IMPORTANT: fixes tilt */
-  }
-}
-/* =========================================================
-   🔔 DESKTOP NOTIFICATION BELL
-   - Perfectly aligned with profile avatar
-   - Hidden on login page
-   FINAL AUTHORITY
-========================================================= */
-
-@media (min-width: 769px) {
-
-  /* Header baseline */
-  .header.app-bar {
-    display: flex !important;
-    align-items: center !important;
-    position: relative !important;
-  }
-
-  /* Profile avatar baseline */
-  .profile-btn {
-    display: flex;
-    align-items: center;
-  }
-
-  /* Notification bell */
-  body.is-authenticated #notifBell {
-    position: absolute !important;
-    right: 16px;
-    top: 50%;
-    transform: translateY(-50%);
-
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-
-    width: 38px;
-    height: 38px;
-    padding: 0;
-
-    font-size: 18px;
-    line-height: 1; /* 🔑 removes emoji vertical offset */
-
-    background: rgba(255,255,255,0.9);
-    border: 1px solid #e2e8f0;
-    border-radius: 50%;
-    cursor: pointer;
-    z-index: 2000;
-  }
-
-  /* Dark mode */
-  body.dark.is-authenticated #notifBell {
-    background: rgba(2,6,23,0.9);
-    border-color: #1e293b;
-    color: #e5e7eb;
-  }
-
-  /* 🚫 LOGGED OUT — HIDE COMPLETELY */
-  body.is-logged-out #notifBell {
-    display: none !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
-/* =========================================================
-   🔔 DESKTOP BELL — TRUE ALIGNMENT (STRUCTURAL FIX)
-   Same row, same baseline as profile avatar
-========================================================= */
-
-@media (min-width: 769px) {
-
-  /* Header becomes a 3-slot flex row */
-  .header.app-bar {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    position: relative !important;
-  }
-
-  /* LEFT: profile */
-  .header.app-bar .profile-btn {
-    display: flex;
-    align-items: center;
-  }
-
-  /* CENTER: logo */
-  .header.app-bar .app-logo {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-
-  /* RIGHT: notification bell — SAME FLEX BASELINE */
-  body.is-authenticated #notifBell {
-    position: static !important;   /* 🔥 KEY LINE */
-    transform: none !important;
-
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-
-    width: 38px;
-    height: 38px;
-
-    font-size: 18px;
-    line-height: 1;               /* emoji fix */
-
-    background: rgba(255,255,255,0.9);
-    border: 1px solid #e2e8f0;
-    border-radius: 50%;
-    cursor: pointer;
-  }
-
-  body.dark.is-authenticated #notifBell {
-    background: rgba(2,6,23,0.9);
-    border-color: #1e293b;
-    color: #e5e7eb;
-  }
-
-  /* Logged out = never show */
-  body.is-logged-out #notifBell {
-    display: none !important;
-  }
-}
-}
-/* =========================
-   💬 FACEBOOK STYLE COMMENTS
-========================= */
-
-.comments {
-  margin-top: 12px;
-}
-
-.comment-bubble {
-  background: #f1f5f9;
-  padding: 8px 12px;
-  border-radius: 16px;
-  display: inline-block;
-  max-width: 90%;
-}
-
-body.dark .comment-bubble {
-  background: #020617;
-  border: 1px solid #1e293b;
-}
-
-.comment-actions {
-  display: flex;
-  gap: 10px;
-  font-size: 12px;
-  margin-left: 10px;
-  margin-top: 4px;
-}
-
-.comment-actions button {
-  background: none;
-  border: none;
-  color: #2563eb;
-  cursor: pointer;
-}
-
-.comment-like.liked {
-  color: #dc2626;
-  font-weight: 600;
-}
-
-.comment-box {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.comment-box input {
-  flex: 1;
-}
-
-.view-more-comments {
-  background: none;
-  border: none;
-  color: #2563eb;
-  margin-top: 8px;
-  cursor: pointer;
-}
-
-.hidden {
-  display: none;
-}
-/* =========================
-   🔔 NOTIFICATION BELL FIX
-   FORCE INTERACTION
-========================= */
-
-#notifBell {
-  pointer-events: auto !important;
-  cursor: pointer !important;
-  z-index: 2000 !important;
-}
-
-/* Ensure header allows interaction */
-.header.app-bar {
-  pointer-events: auto !important;
-}
-
-/* Logo should not block clicks */
-.app-logo {
-  pointer-events: none !important;
-}
-/* ==================================================
-   🔔 HEADER INTERACTION FIX — FINAL & SAFE
-   Fixes notification bell + profile click issues
-================================================== */
-
-/* Logo must NEVER capture clicks (it overlays header) */
-.app-logo {
-  pointer-events: none !important;
-}
-
-/* Header must allow pointer interaction */
-.header,
-.header.app-bar {
-  pointer-events: auto !important;
-}
-
-/* Ensure header buttons are above all invisible layers */
-#notifBell,
-.profile-btn {
-  position: relative;
-  z-index: 9999 !important;
-  pointer-events: auto !important;
-  cursor: pointer !important;
-}
-
-/* Safety: prevent any header pseudo-elements from blocking clicks */
-.header::before,
-.header::after {
-  pointer-events: none !important;
-}
-/* =========================
-   🔔 NOTIFICATIONS PANEL
-========================= */
-
-#notifications {
-  position: fixed;
-  top: 72px; /* below header */
-  right: 16px;
-  width: 320px;
-  max-height: 60vh;
-  overflow-y: auto;
-  background: var(--card-bg, #ffffff);
-  border-radius: 14px;
-  box-shadow: 0 12px 40px rgba(0,0,0,0.18);
-  z-index: 9999;
-
-  display: none; /* default hidden */
-}
-
-/* Show when open */
-#notifications.open {
-  display: block;
-}
-
-/* Dark mode */
-body.dark #notifications {
-  background: #020617;
-  border: 1px solid #1e293b;
-}
-/* =========================
-   🔔 NOTIFICATIONS VISIBILITY FIX
-========================= */
-
-#notifications {
-  display: none;
-}
-
-#notifications.open {
-  display: block;
-}
-/* =========================
-   🔔 NOTIFICATIONS LAYER FIX
-========================= */
-
-#notifications {
-  position: fixed !important;
-  top: 72px !important;
-  right: 16px !important;
-
-  max-height: 60vh;
-  overflow-y: auto;
-
-  z-index: 10000 !important;
-
-  display: none;
-}
-
-#notifications.open {
-  display: block;
-}
-/* =========================
-   🗑 DELETE POST BUTTON FIX
-   APPEND ONLY — SAFE
-========================= */
-
-.delete-post {
-  background: transparent;
-  border: none;
-  font-size: 18px;
-  cursor: pointer;
-
-  color: #94a3b8;
-
-  padding: 6px;
-  margin-left: 8px;
-
-  line-height: 1;
-}
-
-.delete-post:hover {
-  color: #ef4444;
-}
-
-/* Ensure it stays visible in header */
-.post-header {
-  align-items: center;
-}
-
-/* Dark mode */
-body.dark .delete-post {
-  color: #64748b;
-}
-
-body.dark .delete-post:hover {
-  color: #f87171;
-}
-/* =========================
-   💬 COMMENT SECTION — SPACING FIX
-   APPEND ONLY
-========================= */
-
-.comments {
-  margin-top: 18px;
-}
-
-.comment-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-/* =========================
-   💬 COMMENT BUBBLE
-========================= */
-
-.comment-item {
-  display: flex;
-}
-
-.comment-bubble {
-  position: relative;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: rgba(0, 0, 0, 0.04);
-  font-size: 13.5px;
-  line-height: 1.45;
-  max-width: 95%;
-}
-
-body.dark .comment-bubble {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.comment-bubble strong {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 2px;
-}
-/* =========================
-   🗑 DELETE COMMENT BUTTON
-========================= */
-
-.delete-comment {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  background: none;
-  border: none;
-  color: #ef4444;
-  font-size: 13px;
-  opacity: 0.6;
-  cursor: pointer;
-}
-
-.delete-comment:hover {
-  opacity: 1;
-}
-/* =========================
-   👀 VIEW MORE COMMENTS
-========================= */
-
-.view-more-comments {
-  background: none;
-  border: none;
-  color: #2563eb;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 6px 0;
-  align-self: flex-start;
-}
-
-.view-more-comments:hover {
-  text-decoration: underline;
-}
-
-body.dark .view-more-comments {
-  color: #93c5fd;
-}
-/* =========================
-   ✨ COMMENT REVEAL
-========================= */
-
-.hidden-comments {
-  margin-top: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.hidden {
-  display: none;
-}
-/* =========================
-   ✍ COMMENT INPUT
-========================= */
-
-.comment-box {
+  inset: 0;
+  z-index: 500;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.comment-input {
-  flex: 1;
-  padding: 10px 14px;
-  border-radius: 999px;
-  font-size: 14px;
-}
-/* =========================
-   🚀 SEND COMMENT BUTTON
-========================= */
-
-.send-comment {
-  background: linear-gradient(135deg, #2563eb, #22d3ee);
-  color: #ffffff;
-  border: none;
-  padding: 10px 18px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
-  white-space: nowrap;
-}
-
-.send-comment:active {
-  transform: scale(0.92);
-}
-
-body.dark .send-comment {
-  background: linear-gradient(135deg, #93c5fd, #67e8f9);
-  color: #020617;
-}
-/* =========================
-   📱 MOBILE COMMENT POLISH
-========================= */
-
-@media (max-width: 768px) {
-
-  .comment-bubble {
-    font-size: 14px;
-  }
-
-  .send-comment {
-    padding: 12px 20px;
-    font-size: 14px;
-  }
-
-  .comment-input {
-    padding: 12px 16px;
-  }
-}
-/* =========================
-   🔔 NOTIFICATIONS MOBILE FIX
-========================= */
-
-#notifications.open {
-  display: block;
-}
-
-.notification.empty {
+  justify-content: center;
   padding: 16px;
-  text-align: center;
-  font-size: 14px;
-  color: #64748b;
 }
 
-body.dark .notification.empty {
-  color: #94a3b8;
-}
-/* =========================
-   🔐 AUTH PAGE UPGRADE
-========================= */
-
-.auth-header {
-  text-align: center;
-  margin-bottom: 18px;
-}
-
-.auth-header h2 {
-  font-size: 22px;
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-
-.auth-header p {
-  font-size: 14px;
-  color: #64748b;
-}
-
-.auth-switch {
-  margin-top: 18px;
-  text-align: center;
-  font-size: 14px;
-}
-
-.auth-switch button {
-  background: none;
-  border: none;
-  color: #2563eb;
-  font-weight: 600;
-  cursor: pointer;
-  margin-left: 6px;
-}
-/* =========================
-   👤 PROFILE PAGE
-   APPEND ONLY
-========================= */
-
-.profile-page {
-  display: none;
-  margin-top: 20px;
-}
-
-/* Cover */
-.profile-cover {
-  height: 160px;
-  border-radius: 20px;
+.modal {
+  width: min(460px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
   overflow: hidden;
-  background: linear-gradient(135deg, #2563eb, #22d3ee);
+  animation: modalIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.cover-placeholder {
-  width: 100%;
-  height: 100%;
+.modal-sm {
+  width: min(380px, 100%);
 }
 
-/* Profile info */
-.profile-info {
-  margin-top: -48px;
-  padding: 0 16px;
-  text-align: center;
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-/* Avatar */
-.profile-avatar-large {
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb, #22d3ee);
-  margin: 0 auto;
-  border: 4px solid #fff;
+.modal-header {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-header h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.modal-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-body p {
+  font-size: 14.5px;
+  color: var(--text-secondary);
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.settings-list {
+  gap: 0;
+  padding: 6px 18px 18px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-row:last-child {
+  border-bottom: none;
+}
+
+.settings-row strong {
+  font-size: 14.5px;
+  display: block;
+}
+
+.settings-row p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 700;
+  background: rgba(2, 6, 23, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.lightbox img {
+  max-width: 100%;
+  max-height: 90dvh;
+  border-radius: var(--radius-md);
+  object-fit: contain;
+  box-shadow: var(--shadow-lg);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: max(16px, var(--safe-top));
+  right: 16px;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
-.profile-avatar-large span {
-  font-size: 32px;
-  font-weight: 700;
-  color: #fff;
+.lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.25);
 }
 
-/* Username */
-.profile-info h2 {
-  margin-top: 12px;
-  font-size: 22px;
-  font-weight: 700;
+/* =========================================================
+   Footer
+========================================================= */
+#footer {
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 28px;
 }
 
-/* Meta */
-.profile-meta {
-  font-size: 14px;
-  color: #64748b;
-  margin-top: 4px;
+#footer strong {
+  color: var(--text-secondary);
 }
 
-/* Edit button */
-.edit-profile-btn {
-  margin-top: 14px;
-  padding: 10px 18px;
-  border-radius: 999px;
-  border: 1px solid #e2e8f0;
-  background: #fff;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* Dark mode */
-body.dark .profile-avatar-large {
-  border-color: #020617;
-}
-
-body.dark .edit-profile-btn {
-  background: #020617;
-  color: #e5e7eb;
-  border-color: #1e293b;
-}
-/* =========================
-   📸 PROFILE IMAGE UPLOAD
-========================= */
-
-.profile-avatar-large {
-  cursor: pointer;
-  position: relative;
-}
-
-.profile-avatar-large::after {
-  content: "Change";
-  position: absolute;
-  bottom: -22px;
-  font-size: 12px;
-  color: #2563eb;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.profile-avatar-large:hover::after {
-  opacity: 1;
-}
-
-.profile-cover {
-  cursor: pointer;
-  position: relative;
-}
-
-.profile-cover::after {
-  content: "Change cover";
-  position: absolute;
-  bottom: 12px;
-  right: 12px;
-  font-size: 12px;
-  background: rgba(0,0,0,0.6);
-  color: #fff;
-  padding: 4px 8px;
-  border-radius: 6px;
-  opacity: 0;
-}
-
-.profile-cover:hover::after {
-  opacity: 1;
-}
-/* ===== Instagram-like feature completion ===== */
-.app-logo { height: 36px; object-fit: contain; }
-.composer-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.video-upload-label { background: #eef2ff; border: 1px solid #c7d2fe; padding: 8px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; }
-#postVideoName { font-size: 12px; color: #64748b; }
-.post-video { width: 100%; border-radius: 14px; margin: 8px 0 12px; max-height: 460px; background: #000; }
-
-.profile-page { display: none; margin-top: 24px; background: #fff; border-radius: 24px; overflow: hidden; border: 1px solid #e2e8f0; }
-.profile-cover { height: 160px; background: linear-gradient(135deg, #93c5fd, #c4b5fd); cursor: pointer; background-size: cover; background-position: center; }
-.profile-cover.has-image .cover-placeholder { opacity: 0; }
-.cover-placeholder { text-align: center; padding-top: 64px; font-size: 13px; color: #334155; }
-.profile-info { padding: 16px; text-align: center; }
-.profile-avatar-large { width: 92px; height: 92px; margin: -62px auto 8px; border: 4px solid #fff; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #22d3ee); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; background-size: cover; background-position: center; }
-.profile-actions-row { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
-.edit-profile-btn { border: 1px solid #cbd5e1; background: #fff; border-radius: 999px; padding: 8px 12px; font-size: 12px; }
-#backToFeedBtn { margin: 12px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; }
-
-.chat-panel { display: none; margin-top: 20px; border: 1px solid #e2e8f0; border-radius: 18px; background: #fff; overflow: hidden; }
-.chat-panel.open { display: block; }
-.chat-header { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #e2e8f0; }
-.chat-list { height: 260px; overflow-y: auto; padding: 12px; background: #f8fafc; }
-.chat-msg { margin-bottom: 10px; max-width: 80%; }
-.chat-msg.mine { margin-left: auto; text-align: right; }
-.chat-name { font-size: 11px; color: #64748b; }
-.chat-text { background: #fff; border: 1px solid #e2e8f0; padding: 8px 10px; border-radius: 12px; font-size: 14px; display: inline-block; }
-.chat-msg.mine .chat-text { background: #dbeafe; border-color: #bfdbfe; }
-.chat-compose { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #e2e8f0; }
-#sendChatBtn { border: none; border-radius: 999px; background: #2563eb; color: #fff; padding: 0 14px; }
-
-.bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,.92); border-top: 1px solid #e2e8f0; display: none; justify-content: space-around; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); z-index: 220; }
-.bottom-btn { border: none; background: transparent; font-size: 22px; }
-.bottom-avatar { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg,#6366f1,#22d3ee); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; }
-
-.sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; z-index: 320; }
-.sheet-overlay.open { display: block; }
-.profile-sheet { position: fixed; left: 0; right: 0; bottom: -280px; background: #fff; border-radius: 20px 20px 0 0; padding: 12px; z-index: 330; transition: bottom .2s ease; }
-.profile-sheet.open { bottom: 0; }
-.sheet-item { width: 100%; border: none; background: #f8fafc; border-radius: 12px; padding: 12px; margin-top: 8px; text-align: left; }
-
-#notifications { margin: 10px auto; max-width: 640px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px; }
-#notifications:not(.open) { display: none !important; }
-.notification { border-bottom: 1px solid #f1f5f9; padding: 8px 0; font-size: 14px; }
-
-body.is-authenticated #notifBell { display: inline-flex; align-items: center; justify-content: center; }
-body.is-authenticated .bottom-bar { display: flex; }
-
-body.dark .chat-panel,
-body.dark .profile-page,
-body.dark #notifications,
-body.dark .profile-sheet { background: #0f172a; border-color: #1e293b; }
-body.dark .chat-list { background: #020617; }
-body.dark .chat-text { background: #0f172a; border-color: #334155; color: #e2e8f0; }
-body.dark .chat-msg.mine .chat-text { background: #1e3a8a; border-color: #1d4ed8; }
-body.dark .bottom-bar { background: rgba(2,6,23,.95); border-color: #1e293b; }
-
-@media (max-width: 768px) { .theme-toggle { display: none; } }
-
-/* ===== 2026 iOS-friendly feed/profile refresh ===== */
-:root {
-  --ios-blue: #1877f2;
-  --ios-muted: #e9eef5;
-}
-
-button {
-  border-radius: 12px;
-}
-
-#postBtn,
-#sendChatBtn,
-#loginBtn,
-#signupBtn,
-#switchAuthBtn {
-  min-height: 44px;
-}
-
-#feed {
-  gap: 14px;
-}
-
-.post {
-  border-radius: 18px;
-  border: 1px solid #dde5ef;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
-}
-
-.post-actions button,
-.comment-actions button,
-.send-comment,
-.delete-post {
-  min-height: 38px;
-}
-
-.profile-page {
-  margin-top: 12px;
-  border-radius: 18px;
-  border: 1px solid #d9e1ec;
-  overflow: hidden;
-}
-
-.profile-topbar {
-  padding: 12px;
-  background: #fff;
-  position: sticky;
-  top: 60px;
-  z-index: 2;
-}
-
-.ios-pill-btn {
-  border: none;
-  background: var(--ios-muted);
-  padding: 10px 14px;
-  font-weight: 600;
-}
-
-.profile-cover {
-  height: 210px;
-  background: linear-gradient(170deg, #bcd8ff, #c1cffd);
-}
-
-.profile-info {
-  margin-top: -60px;
-  background: #fff;
-  border-top-left-radius: 20px;
-  border-top-right-radius: 20px;
-  padding-top: 0;
-}
-
-.profile-avatar-large {
-  width: 122px;
-  height: 122px;
-  margin-top: -42px;
-  border: 5px solid #fff;
-}
-
-.profile-social-stats {
-  display: flex;
-  justify-content: space-around;
-  margin: 14px 0 8px;
-}
-
-.profile-social-stats div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.profile-social-stats span {
-  color: #64748b;
-  font-size: 12px;
-}
-
-.profile-actions-row {
-  gap: 10px;
-}
-
-.ios-btn-primary,
-.ios-btn-muted {
-  border: none;
-  min-height: 42px;
-  padding: 0 14px;
-  font-weight: 600;
-}
-
-.ios-btn-primary {
-  background: var(--ios-blue);
-  color: #fff;
-}
-
-.ios-btn-muted {
-  background: var(--ios-muted);
-  color: #1e293b;
-}
-
-.profile-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 14px;
-  border-top: 1px solid #e2e8f0;
-}
-
-.profile-tabs button {
-  border: none;
-  background: #f1f5f9;
-  min-height: 40px;
-}
-
-.profile-tabs .active {
-  background: #dbeafe;
-  color: #1d4ed8;
-  font-weight: 700;
-}
-
-.profile-card {
-  margin: 0 14px 18px;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  background: #fff;
-  padding: 14px;
-}
-
-@media (max-width: 768px) {
-  .header.app-bar {
-    padding-top: max(8px, env(safe-area-inset-top));
+/* =========================================================
+   Responsive (Mobile)
+========================================================= */
+@media (max-width: 720px) {
+  :root {
+    --header-h: 58px;
   }
 
-  .profile-page {
-    margin-bottom: 88px;
+  .app-logo {
+    height: 38px;
+  }
+
+  .desktop-nav {
+    display: none;
+  }
+
+  .container {
+    padding: 14px 12px calc(92px + var(--safe-bottom));
+  }
+
+  .auth-card {
+    margin: 24px auto;
+    padding: 26px 20px;
+  }
+
+  body.is-authenticated .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 250;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    background: var(--surface-header);
+    border-top: 1px solid var(--border);
+    padding: 8px 10px calc(8px + var(--safe-bottom));
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+  }
+
+  .bottom-btn {
+    position: relative;
+    width: 48px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    transition: color var(--transition), transform 120ms ease;
+  }
+
+  .bottom-btn.active {
+    color: var(--brand-text);
+  }
+
+  .bottom-btn.active .bottom-avatar {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 2px var(--brand-soft);
+  }
+
+  .bottom-btn:active {
+    transform: scale(0.92);
+  }
+
+  .add-post-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-pill);
+    background: var(--brand);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+  }
+
+  body.dark .add-post-btn {
+    color: #0b1220;
+  }
+
+  .notifications-panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 60dvh;
+  }
+
+  .profile-menu {
+    left: 12px;
+  }
+
+  .chat-panel {
+    right: 0;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 82dvh;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .profile-cover {
+    height: 150px;
+  }
+
+  .profile-avatar-large {
+    width: 84px;
+    height: 84px;
+    font-size: 30px;
+  }
+
+  .profile-media-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .chat-delete-btn {
+    opacity: 0.7;
   }
 }
 
-body.dark .profile-info,
-body.dark .profile-topbar,
-body.dark .profile-card {
-  background: #0f172a;
-}
-
-body.dark .ios-pill-btn,
-body.dark .ios-btn-muted,
-body.dark .profile-tabs button {
-  background: #1e293b;
-  color: #e2e8f0;
-}
-
-body.dark .profile-tabs .active {
-  background: #1d4ed8;
-  color: #fff;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
