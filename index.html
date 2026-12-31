@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Corporate Majdoor — A clean community feed, team chat, and profile space for sharing work updates, wins, and everyday office stories." />
+  <meta name="description" content="Corporate Majdoor — A clean community feed, polls, team chat, DMs, and profile space for sharing work updates, wins, and everyday office stories." />
   <meta name="theme-color" content="#fefefe" id="themeColorMeta" />
   <title>Corporate Majdoor</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="logo-light.png" />
   <link rel="icon" href="logo-light.png" type="image/png" media="(prefers-color-scheme: light)" />
   <link rel="icon" href="logo-dark.png" type="image/png" media="(prefers-color-scheme: dark)" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -32,9 +34,10 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>
           <span>Feed</span>
         </button>
-        <button id="navChatBtn" class="nav-pill" type="button">
+        <button id="navChatBtn" class="nav-pill nav-pill-badge" type="button">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span>Chat</span>
+          <span class="nav-badge" id="navChatBadge" hidden></span>
         </button>
         <button id="navProfileBtn" class="nav-pill" type="button">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
@@ -83,6 +86,10 @@
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
       <span>My Profile</span>
     </button>
+    <button class="profile-item" id="menuSavedBtn" type="button" role="menuitem">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      <span>Saved Posts</span>
+    </button>
     <button class="profile-item" id="menuSettingsBtn" type="button" role="menuitem">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span>Settings</span>
@@ -92,6 +99,15 @@
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
       <span>Logout</span>
     </button>
+  </div>
+
+  <!-- Mention Autocomplete Dropdown -->
+  <div id="mentionPopup" class="mention-popup" role="listbox" aria-label="Mention suggestions" hidden></div>
+
+  <!-- Shared Emoji Picker Popover -->
+  <div id="emojiPicker" class="emoji-picker" role="dialog" aria-label="Emoji picker" hidden>
+    <div class="emoji-tabs" id="emojiTabs"></div>
+    <div class="emoji-grid" id="emojiGrid"></div>
   </div>
 
   <main class="container" id="mainContainer">
@@ -110,6 +126,7 @@
       </div>
 
       <div id="authError" class="inline-alert" role="alert" hidden></div>
+      <div id="authSuccess" class="inline-alert inline-success" role="status" hidden></div>
 
       <form id="authForm" class="auth-form" novalidate>
         <div class="field" id="usernameField" hidden>
@@ -122,8 +139,11 @@
           <input id="email" type="email" placeholder="you@company.com" autocomplete="email" required />
         </div>
 
-        <div class="field">
-          <label for="password">Password</label>
+        <div class="field" id="passwordField">
+          <div class="label-row">
+            <label for="password">Password</label>
+            <button id="forgotPasswordBtn" class="text-btn text-btn-sm" type="button">Forgot password?</button>
+          </div>
           <div class="password-wrap">
             <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" required minlength="6" />
             <button id="togglePasswordBtn" class="password-toggle" type="button" aria-label="Show password">
@@ -137,41 +157,119 @@
         <button id="signupBtn" class="btn btn-primary btn-block" type="submit" hidden>Create Account</button>
       </form>
 
+      <div class="auth-divider"><span>or</span></div>
+
+      <button id="googleSignInBtn" class="btn btn-secondary btn-block google-btn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.39 3.62v3.01h3.87c2.26-2.08 3.58-5.15 3.58-8.84z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.87-3.01c-1.07.72-2.44 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.28v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.28a7.18 7.18 0 0 1 0-4.56v-3.1H1.28a12 12 0 0 0 0 10.76l3.99-3.1z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.62l3.99 3.1c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+        <span>Continue with Google</span>
+      </button>
+
       <div class="auth-switch">
         <span id="switchText">Don’t have an account?</span>
         <button id="switchAuthBtn" class="text-btn" type="button">Sign up</button>
       </div>
     </section>
 
+    <!-- Weekend Meter & Leaderboard Strip -->
+    <section id="weekendMeter" class="weekend-meter card" aria-label="Weekend and holiday countdown" hidden>
+      <div class="weekend-meter-main">
+        <div class="weekend-badge" id="weekendBadge">Friday Meter</div>
+        <div class="weekend-copy">
+          <strong id="weekendTitle">Counting down to the weekend…</strong>
+          <span id="holidaySubtitle"></span>
+        </div>
+      </div>
+      <div class="weekend-actions">
+        <button id="leaderboardToggleBtn" class="btn btn-secondary btn-xs" type="button" aria-expanded="false">Top Majdoors</button>
+        <button id="dismissWeekendBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Dismiss weekend meter">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Majdoor of the Week Leaderboard Panel -->
+    <section id="leaderboardCard" class="card leaderboard-card" aria-label="Majdoor of the Week" hidden>
+      <div class="leaderboard-header">
+        <div>
+          <h3>Majdoor of the Week</h3>
+          <p>Top non-anonymous contributors over the past 7 days</p>
+        </div>
+        <button id="closeLeaderboardBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close leaderboard">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="leaderboardList" class="leaderboard-list"></div>
+    </section>
+
     <!-- Post Composer -->
     <section id="postSection" class="card composer-card" aria-label="Create a post">
       <div class="composer-top">
         <div class="avatar composer-avatar" id="composerAvatar">M</div>
-        <textarea id="postInput" rows="2" maxlength="500" placeholder="What’s happening at work today?"></textarea>
+        <div class="composer-input-wrap">
+          <textarea id="postInput" rows="2" maxlength="500" placeholder="What’s happening at work today? Try @mentions or #tags"></textarea>
+          <div class="composer-status-hint" id="composerStatusHint" hidden></div>
+        </div>
       </div>
 
+      <!-- Topic Tags & Anonymous Row -->
+      <div class="composer-options">
+        <div class="composer-tags" id="composerTags" role="group" aria-label="Post mood tag">
+          <button type="button" class="tag-chip" data-tag="Win">Win</button>
+          <button type="button" class="tag-chip" data-tag="Vent">Vent</button>
+          <button type="button" class="tag-chip" data-tag="Meeting">Meeting</button>
+          <button type="button" class="tag-chip" data-tag="Chai Break">Chai Break</button>
+          <button type="button" class="tag-chip" data-tag="Meme">Meme</button>
+          <button type="button" class="tag-chip" data-tag="Help">Help</button>
+        </div>
+        <button type="button" id="anonToggleBtn" class="anon-toggle" aria-pressed="false" title="Post as Anonymous Majdoor">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          <span>Anonymous</span>
+        </button>
+      </div>
+
+      <!-- Poll Builder -->
+      <div id="pollBuilder" class="poll-builder" hidden>
+        <div class="poll-builder-header">
+          <span>Quick Poll</span>
+          <button type="button" id="removePollBtn" class="text-btn text-btn-sm">Remove poll</button>
+        </div>
+        <input id="pollQuestionInput" type="text" maxlength="120" placeholder="Ask a question (e.g. Chai or Coffee?)" />
+        <div id="pollOptionsContainer" class="poll-options-inputs"></div>
+        <button type="button" id="addPollOptionBtn" class="btn btn-secondary btn-xs">+ Add option</button>
+      </div>
+
+      <!-- Multi-Image / Video Preview -->
       <div id="mediaPreview" class="media-preview" hidden>
-        <button id="removeMediaBtn" class="media-remove-btn" type="button" aria-label="Remove attachment">
+        <button id="removeMediaBtn" class="media-remove-btn" type="button" aria-label="Remove all attachments">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
-        <img id="postImagePreview" alt="Selected post attachment" hidden />
+        <div id="postImagesPreviewGrid" class="preview-images-grid" hidden></div>
         <video id="postVideoPreview" controls playsinline preload="metadata" hidden></video>
         <span id="postVideoName" class="media-filename"></span>
       </div>
 
       <div class="composer-footer">
         <div class="composer-tools">
-          <label class="tool-chip" id="attachImageLabel" for="postImageInput" role="button" tabindex="0" aria-label="Attach photo">
+          <label class="tool-chip" id="attachImageLabel" for="postImageInput" role="button" tabindex="0" aria-label="Attach photos">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-            <span>Photo</span>
+            <span>Photos</span>
           </label>
-          <input id="postImageInput" type="file" accept="image/*" hidden />
+          <input id="postImageInput" type="file" accept="image/*" multiple hidden />
 
           <label class="tool-chip" id="attachVideoLabel" for="postVideoInput" role="button" tabindex="0" aria-label="Attach video">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
             <span>Video</span>
           </label>
           <input id="postVideoInput" type="file" accept="video/*" hidden />
+
+          <button class="tool-chip" id="togglePollBtn" type="button" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>Poll</span>
+          </button>
+
+          <button class="tool-chip tool-chip-icon" id="composerEmojiBtn" type="button" aria-label="Insert emoji" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+          </button>
         </div>
 
         <div class="composer-submit">
@@ -183,19 +281,45 @@
 
     <!-- Feed Controls -->
     <section id="feedToolbar" class="feed-toolbar" aria-label="Filter posts">
-      <div class="search-wrap">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="feedSearchInput" type="search" placeholder="Search posts or people…" aria-label="Search posts" />
+      <div class="toolbar-top-row">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="feedSearchInput" type="search" placeholder="Search posts, #tags, or people…" aria-label="Search posts" />
+        </div>
+        <button id="leaderboardChipBtn" class="btn btn-secondary btn-xs" type="button" hidden>Top Majdoors</button>
       </div>
+
       <div class="filter-pills" role="tablist" aria-label="Post filters">
         <button class="filter-pill active" data-filter="all" type="button" role="tab" aria-selected="true">All</button>
+        <button class="filter-pill" data-filter="following" type="button" role="tab" aria-selected="false">Following</button>
         <button class="filter-pill" data-filter="media" type="button" role="tab" aria-selected="false">Media</button>
+        <button class="filter-pill" data-filter="saved" type="button" role="tab" aria-selected="false">Saved</button>
         <button class="filter-pill" data-filter="mine" type="button" role="tab" aria-selected="false">Mine</button>
+      </div>
+
+      <div class="tag-filter-strip" id="tagFilterStrip" aria-label="Filter by topic tag">
+        <button type="button" class="tag-filter-pill active" data-tag-filter="">All vibes</button>
+        <button type="button" class="tag-filter-pill" data-tag-filter="Win">Win</button>
+        <button type="button" class="tag-filter-pill" data-tag-filter="Vent">Vent</button>
+        <button type="button" class="tag-filter-pill" data-tag-filter="Meeting">Meeting</button>
+        <button type="button" class="tag-filter-pill" data-tag-filter="Chai Break">Chai Break</button>
+        <button type="button" class="tag-filter-pill" data-tag-filter="Meme">Meme</button>
+        <button type="button" class="tag-filter-pill" data-tag-filter="Help">Help</button>
+      </div>
+
+      <div id="activeHashtagBanner" class="active-filter-banner" hidden>
+        <span id="activeHashtagLabel"></span>
+        <button id="clearHashtagBtn" class="text-btn text-btn-sm" type="button">Clear</button>
       </div>
     </section>
 
     <!-- Feed -->
     <section id="feed" class="feed" aria-label="Community feed"></section>
+
+    <!-- Pagination -->
+    <div id="feedLoadMoreWrap" class="load-more-wrap" hidden>
+      <button id="loadMoreBtn" class="btn btn-secondary" type="button">Load more posts</button>
+    </div>
 
     <!-- Profile Page -->
     <section id="profilePage" class="profile-page card" aria-label="User profile">
@@ -226,16 +350,35 @@
             <button id="uploadAvatarBtn" class="btn btn-primary btn-sm" type="button">Change photo</button>
             <button id="uploadCoverBtn" class="btn btn-secondary btn-sm" type="button">Change cover</button>
           </div>
+          <div class="profile-actions-row" id="profileVisitorActions" hidden>
+            <button id="followUserBtn" class="btn btn-primary btn-sm" type="button">Follow</button>
+            <button id="messageUserBtn" class="btn btn-secondary btn-sm" type="button">Message</button>
+            <button id="blockUserBtn" class="btn btn-danger btn-sm" type="button">Block</button>
+          </div>
         </div>
 
         <h2 id="profileUsername">Username</h2>
         <p class="profile-meta" id="profileRole">Corporate Majdoor member</p>
+        <div class="profile-status-pill" id="profileStatusPill" hidden></div>
         <p class="profile-bio" id="profileBio" hidden></p>
+
+        <!-- Profile Completion Bar (owner only, hides at 100%) -->
+        <div id="profileCompletionCard" class="profile-completion" hidden>
+          <div class="completion-header">
+            <span id="completionLabel">Profile completion</span>
+            <strong id="completionPct">0%</strong>
+          </div>
+          <div class="completion-track">
+            <div class="completion-fill" id="completionFill" style="width: 0%;"></div>
+          </div>
+          <span class="completion-hint" id="completionHint"></span>
+        </div>
 
         <div class="profile-social-stats" id="profileStats">
           <div><strong id="profilePostCount">0</strong><span>Posts</span></div>
           <div><strong id="profileLikeCount">0</strong><span>Likes</span></div>
           <div><strong id="profileMediaCount">0</strong><span>Media</span></div>
+          <div id="profileFollowingStat"><strong id="profileFollowingCount">0</strong><span>Following</span></div>
         </div>
       </div>
 
@@ -243,6 +386,7 @@
         <button class="profile-tab active" data-tab="posts" type="button" role="tab" aria-selected="true">Posts</button>
         <button class="profile-tab" data-tab="about" type="button" role="tab" aria-selected="false">About</button>
         <button class="profile-tab" data-tab="photos" type="button" role="tab" aria-selected="false">Media</button>
+        <button class="profile-tab" id="profileSavedTab" data-tab="saved" type="button" role="tab" aria-selected="false">Saved</button>
       </div>
 
       <div id="profileTabContent" class="profile-tab-content">
@@ -251,6 +395,10 @@
           <div class="about-item">
             <span class="about-label">Role</span>
             <span class="about-value" id="aboutRole">Corporate Majdoor member</span>
+          </div>
+          <div class="about-item">
+            <span class="about-label">Daily Status</span>
+            <span class="about-value" id="aboutStatus">Not set</span>
           </div>
           <div class="about-item">
             <span class="about-label">Bio</span>
@@ -262,6 +410,7 @@
           </div>
         </div>
         <div id="profileMediaPane" class="profile-media-grid" hidden></div>
+        <div id="profileSavedPane" class="profile-posts-pane" hidden></div>
       </div>
     </section>
 
@@ -270,19 +419,35 @@
     </footer>
   </main>
 
-  <!-- Floating Team Chat Drawer -->
-  <aside id="chatPanel" class="chat-panel" aria-label="Team Chat">
+  <!-- Floating Team Chat & DMs Drawer -->
+  <aside id="chatPanel" class="chat-panel" aria-label="Team Chat and Direct Messages">
     <div class="chat-header">
-      <div>
-        <h3>Team Chat</h3>
-        <span class="chat-subtitle">Global lounge</span>
+      <div class="chat-header-left">
+        <button id="chatBackBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Back to messages" hidden>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div>
+          <h3 id="chatHeaderTitle">Team Chat</h3>
+          <span class="chat-subtitle" id="chatHeaderSubtitle">Global lounge</span>
+        </div>
       </div>
       <button id="closeChatBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close chat">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
+
+    <div class="chat-mode-tabs" id="chatModeTabs" role="tablist">
+      <button type="button" class="chat-mode-tab active" data-chat-mode="global" role="tab" aria-selected="true">Global Lounge</button>
+      <button type="button" class="chat-mode-tab" data-chat-mode="dms" role="tab" aria-selected="false">Direct Messages</button>
+    </div>
+
+    <div id="dmDirectory" class="dm-directory" hidden></div>
     <div id="chatList" class="chat-list" aria-live="polite"></div>
+
     <form id="chatForm" class="chat-compose">
+      <button id="chatEmojiBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Insert emoji" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+      </button>
       <input id="chatInput" type="text" placeholder="Write a message…" autocomplete="off" maxlength="500" />
       <button id="sendChatBtn" class="btn btn-primary btn-sm" type="submit" aria-label="Send message">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -304,6 +469,7 @@
     </button>
     <button id="bottomChatBtn" class="bottom-btn" type="button" aria-label="Chat">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span class="notif-badge bottom-badge" id="bottomChatBadge" hidden></span>
     </button>
     <button id="bottomProfileBtn" class="bottom-btn" type="button" aria-label="Account menu" aria-haspopup="dialog" aria-expanded="false">
       <div class="bottom-avatar" id="bottomAvatar">M</div>
@@ -317,6 +483,10 @@
     <button class="sheet-item" id="sheetProfileBtn" type="button">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
       <span>My Profile</span>
+    </button>
+    <button class="sheet-item" id="sheetSavedBtn" type="button">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      <span>Saved Posts</span>
     </button>
     <button class="sheet-item" id="sheetSettingsBtn" type="button">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -332,7 +502,7 @@
     </button>
   </div>
 
-  <!-- Edit Profile / Settings Modal -->
+  <!-- Edit Profile Modal -->
   <div id="editProfileModal" class="modal-backdrop" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editProfileModalTitle">
       <div class="modal-header">
@@ -351,12 +521,76 @@
           <input id="editRoleInput" type="text" maxlength="60" placeholder="e.g. Senior Coffee Drinker, SDE" />
         </div>
         <div class="field">
+          <label for="editStatusInput">Daily Work Status</label>
+          <input id="editStatusInput" type="text" maxlength="80" placeholder="e.g. On Coffee #3" />
+          <div class="status-presets" id="statusPresets">
+            <button type="button" class="preset-chip" data-status="On Coffee #3">On Coffee #3</button>
+            <button type="button" class="preset-chip" data-status="In a meeting that could be an email">Meeting could be an email</button>
+            <button type="button" class="preset-chip" data-status="Shipping before 6">Shipping before 6</button>
+            <button type="button" class="preset-chip" data-status="WFH mode">WFH mode</button>
+          </div>
+        </div>
+        <div class="field">
           <label for="editBioInput">Bio</label>
           <textarea id="editBioInput" rows="3" maxlength="200" placeholder="Tell your colleagues a little about yourself…"></textarea>
         </div>
         <div class="modal-footer">
           <button id="cancelEditModalBtn" class="btn btn-secondary" type="button">Cancel</button>
           <button id="saveProfileBtn" class="btn btn-primary" type="submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Post Modal -->
+  <div id="editPostModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editPostModalTitle">
+      <div class="modal-header">
+        <h3 id="editPostModalTitle">Edit Post</h3>
+        <button id="closeEditPostBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close edit post modal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="editPostForm" class="modal-body">
+        <div class="field">
+          <label for="editPostTextarea">Post text</label>
+          <textarea id="editPostTextarea" rows="4" maxlength="500"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelEditPostBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="savePostEditBtn" class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Report Content Modal -->
+  <div id="reportModal" class="modal-backdrop" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+      <div class="modal-header">
+        <h3 id="reportModalTitle">Report content</h3>
+        <button id="closeReportBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close report modal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="reportForm" class="modal-body">
+        <div class="field">
+          <label for="reportReasonSelect">Reason</label>
+          <select id="reportReasonSelect" class="select-input">
+            <option value="Spam">Spam or promotion</option>
+            <option value="Harassment">Harassment or bullying</option>
+            <option value="Inappropriate">Inappropriate content</option>
+            <option value="Misinformation">Misinformation</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="reportNoteInput">Details (optional)</label>
+          <textarea id="reportNoteInput" rows="2" maxlength="200" placeholder="Add context…"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelReportBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="submitReportBtn" class="btn btn-danger" type="submit">Submit Report</button>
         </div>
       </form>
     </div>
@@ -381,10 +615,31 @@
         </div>
         <div class="settings-row">
           <div>
+            <strong>Friday / Weekend Meter</strong>
+            <p>Show countdown banner above the feed</p>
+          </div>
+          <button id="settingsWeekendBtn" class="btn btn-secondary btn-sm" type="button">Show</button>
+        </div>
+        <div class="settings-row" id="settingsInstallRow" hidden>
+          <div>
+            <strong>Install App</strong>
+            <p>Add Corporate Majdoor to your home screen</p>
+          </div>
+          <button id="installAppBtn" class="btn btn-primary btn-sm" type="button">Install</button>
+        </div>
+        <div class="settings-row">
+          <div>
             <strong>Profile Details</strong>
-            <p>Update your display name, role, and bio</p>
+            <p>Update display name, role, status, and bio</p>
           </div>
           <button id="settingsEditProfileBtn" class="btn btn-secondary btn-sm" type="button">Edit</button>
+        </div>
+        <div class="settings-row settings-row-col">
+          <div>
+            <strong>Blocked Users</strong>
+            <p>Posts, comments, and chats from blocked users are hidden</p>
+          </div>
+          <div id="blockedUsersList" class="blocked-list"></div>
         </div>
         <div class="settings-row">
           <div>
@@ -413,12 +668,19 @@
     </div>
   </div>
 
-  <!-- Image Lightbox -->
+  <!-- Image Lightbox (with Multi-Image Prev/Next) -->
   <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Image preview">
     <button id="closeLightboxBtn" class="lightbox-close" type="button" aria-label="Close image preview">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
+    <button id="lightboxPrevBtn" class="lightbox-nav lightbox-prev" type="button" aria-label="Previous image" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
     <img id="lightboxImg" alt="Full size preview" />
+    <button id="lightboxNextBtn" class="lightbox-nav lightbox-next" type="button" aria-label="Next image" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+    <span id="lightboxCounter" class="lightbox-counter" hidden></span>
   </div>
 
   <!-- Hidden File Inputs for Profile Media -->

@@ -1,0 +1,25 @@
+{
+  "name": "Corporate Majdoor",
+  "short_name": "Majdoor",
+  "description": "A clean community feed, team chat, polls, and profile space for sharing work updates, wins, and everyday office stories.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "logo-light.png",
+      "sizes": "188x68",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "logo-dark.png",
+      "sizes": "163x68",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
