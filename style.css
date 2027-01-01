@@ -2221,10 +2221,6 @@ body.dark .chat-msg.mine .chat-bubble {
   .profile-media-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-
-  .chat-delete-btn {
-    opacity: 0.7;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

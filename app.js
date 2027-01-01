@@ -14,6 +14,8 @@ import {
   collection,
   addDoc,
   query,
+  orderBy,
+  limit,
   onSnapshot,
   serverTimestamp,
   doc,
@@ -55,7 +57,10 @@ const $ = id => document.getElementById(id);
 ========================================================= */
 const DEFAULT_ROLE_LABEL = "Corporate Majdoor member";
 const POSTS_PAGE_SIZE = 15;
+const CHAT_PAGE_LIMIT = 80;
+const COMMENT_PAGE_LIMIT = 50;
 const MAX_POST_IMAGES = 6;
+const MAX_FAILED_URLS = 200;
 const REACTION_DEFS = [
   { key: "relatable", emoji: "😂", label: "Relatable" },
   { key: "chai", emoji: "☕", label: "Chai" },
@@ -84,7 +89,13 @@ const FIXED_INDIAN_HOLIDAYS = [
 ];
 const VARIABLE_INDIAN_HOLIDAYS = [
   { name: "Holi", date: "2027-03-22" },
-  { name: "Diwali", date: "2027-10-29" }
+  { name: "Diwali", date: "2027-10-29" },
+  { name: "Holi", date: "2028-03-11" },
+  { name: "Diwali", date: "2028-10-17" },
+  { name: "Holi", date: "2029-03-01" },
+  { name: "Diwali", date: "2029-11-05" },
+  { name: "Holi", date: "2030-03-20" },
+  { name: "Diwali", date: "2030-10-26" }
 ];
 
 const ICONS = {
@@ -113,6 +124,7 @@ let activeHashtagFilter = "";
 let searchQuery = "";
 let allPosts = [];
 let feedLimit = POSTS_PAGE_SIZE;
+let hasMorePostsFromServer = false;
 let feedLoaded = false;
 let isSignupMode = false;
 let isPosting = false;
@@ -122,12 +134,16 @@ let selectedComposerTag = "";
 let pollBuilderOpen = false;
 let selectedImages = []; // [{ file, objectUrl }]
 let selectedVideo = null; // { file, objectUrl }
+let mediaSelectionToken = 0;
+let userCacheVersion = 0;
 let forceScrollChat = false;
 let pendingConfirmResolve = null;
 let lastFocusedEl = null;
 let authStateToken = 0;
 let lastProfileMediaKey = "";
 let deferredInstallPrompt = null;
+let relativeTimeTimer = null;
+let weekendMeterTimer = null;
 
 let editingPostId = null;
 let reportingTarget = null; // { type: "post"|"comment", postId, commentId?, targetUid }
@@ -460,14 +476,30 @@ function extractUrls(text) {
   return urls;
 }
 
+function markFailedImageUrl(url) {
+  if (!url) return;
+  if (failedImageUrls.size >= MAX_FAILED_URLS) {
+    const oldest = failedImageUrls.values().next().value;
+    failedImageUrls.delete(oldest);
+  }
+  failedImageUrls.add(url);
+}
+
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function findUserByHandle(handle) {
   const lower = handle.toLowerCase();
+  let compactMatch = null;
   for (const [uid, p] of userProfileCache.entries()) {
     const uname = (p.username || "").toLowerCase();
-    const compact = uname.replace(/\s+/g, "");
-    if (uname === lower || compact === lower) return { uid, ...p };
+    if (uname === lower) return { uid, ...p };
+    if (!compactMatch && uname.replace(/\s+/g, "") === lower) {
+      compactMatch = { uid, ...p };
+    }
   }
-  return null;
+  return compactMatch;
 }
 
 function extractMentionedUids(text) {
@@ -564,7 +596,6 @@ function refreshRelativeTimes() {
     if (ms > 0) el.textContent = timeAgo(ms);
   });
 }
-window.setInterval(refreshRelativeTimes, 60 * 1000);
 
 function mapAuthError(err) {
   const code = err?.code || "";
@@ -768,7 +799,7 @@ lightboxNextBtn?.addEventListener("click", e => {
   stepLightbox(1);
 });
 lightboxImg?.addEventListener("error", () => {
-  if (lightboxImg.src) failedImageUrls.add(lightboxImg.src);
+  if (lightboxImg.src) markFailedImageUrl(lightboxImg.src);
   closeLightbox();
   showToast("Image could not be loaded.", "error");
 });
@@ -795,7 +826,7 @@ function applyBackgroundImageWithFallback(el, rawUrl, onLoad, onFail) {
     onLoad?.();
   };
   probe.onerror = () => {
-    failedImageUrls.add(photo);
+    markFailedImageUrl(photo);
     if (el.dataset.pendingBg !== photo) return;
     onFail();
   };
@@ -923,8 +954,6 @@ function updateWeekendMeter() {
   }
 }
 
-window.setInterval(updateWeekendMeter, 60 * 1000);
-
 dismissWeekendBtn?.addEventListener("click", () => {
   localStorage.setItem("hideWeekendMeter", "1");
   updateWeekendMeter();
@@ -946,7 +975,7 @@ function renderLeaderboard() {
   allPosts.forEach(p => {
     if (p.isAnonymous || blocked.has(p.uid)) return;
     const ms = tsToMillis(p.createdAt);
-    if (ms && ms < weekAgo) return;
+    if (!ms || ms < weekAgo) return;
     const likes = Array.isArray(p.likedBy) ? p.likedBy.length : 0;
     const reactionCount = Object.values(p.reactions || {}).reduce(
       (s, arr) => s + (Array.isArray(arr) ? arr.length : 0),
@@ -1041,7 +1070,13 @@ function buildEmojiPickerUI() {
       const start = emojiTargetInput.selectionStart ?? emojiTargetInput.value.length;
       const end = emojiTargetInput.selectionEnd ?? emojiTargetInput.value.length;
       const val = emojiTargetInput.value;
-      emojiTargetInput.value = val.slice(0, start) + em + val.slice(end);
+      const maxLen = emojiTargetInput.maxLength;
+      const nextVal = val.slice(0, start) + em + val.slice(end);
+      if (maxLen > 0 && nextVal.length > maxLen) {
+        showToast(`Character limit (${maxLen}) reached.`, "info", 1800);
+        return;
+      }
+      emojiTargetInput.value = nextVal;
       emojiTargetInput.focus();
       const caret = start + em.length;
       emojiTargetInput.setSelectionRange?.(caret, caret);
@@ -1113,6 +1148,13 @@ function handleMentionInput(inputEl) {
   }
 
   const queryText = match[2].toLowerCase();
+  if (!directoryUsersLoaded && currentUser) {
+    loadUsersDirectory().then(loaded => {
+      if (loaded && document.activeElement === inputEl && inputEl.isConnected) {
+        handleMentionInput(inputEl);
+      }
+    });
+  }
   const blocked = getBlockedSet();
   const candidates = [...userProfileCache.values()]
     .filter(p => p.uid !== currentUser?.uid && !blocked.has(p.uid))
@@ -1139,8 +1181,15 @@ function handleMentionInput(inputEl) {
       if (!mentionTargetInput || !mentionMatchRange) return;
       const handle = (p.username || "user").replace(/\s+/g, "");
       const v = mentionTargetInput.value;
-      mentionTargetInput.value =
+      const nextVal =
         v.slice(0, mentionMatchRange.start) + `@${handle} ` + v.slice(mentionMatchRange.end);
+      const maxLen = mentionTargetInput.maxLength;
+      if (maxLen > 0 && nextVal.length > maxLen) {
+        showToast(`Character limit (${maxLen}) reached.`, "info", 1800);
+        closeMentionPopup();
+        return;
+      }
+      mentionTargetInput.value = nextVal;
       const nextPos = mentionMatchRange.start + handle.length + 2;
       mentionTargetInput.focus();
       mentionTargetInput.setSelectionRange?.(nextPos, nextPos);
@@ -1254,10 +1303,11 @@ googleSignInBtn?.addEventListener("click", async () => {
     const uRef = doc(db, "users", cred.user.uid);
     const existing = await getDoc(uRef);
     if (!existing.exists()) {
-      const displayName = cred.user.displayName || cred.user.email?.split("@")[0] || "Majdoor";
+      const displayName = (cred.user.displayName || cred.user.email?.split("@")[0] || "Majdoor").slice(0, 32);
+      const photoURL = cred.user.photoURL || "";
       await setDoc(uRef, {
-        username: displayName.slice(0, 32),
-        photoURL: cred.user.photoURL || "",
+        username: displayName,
+        photoURL,
         coverURL: "",
         role: "",
         bio: "",
@@ -1267,6 +1317,18 @@ googleSignInBtn?.addEventListener("click", async () => {
         blockedUsers: [],
         createdAt: serverTimestamp()
       });
+      const cached = normalizeProfile(cred.user.uid, {
+        username: displayName,
+        photoURL,
+        createdAt: new Date()
+      });
+      userProfileCache.set(cred.user.uid, cached);
+      userCacheVersion++;
+      if (currentUser?.uid === cred.user.uid) {
+        syncCurrentUserUI(cached);
+        if (viewedProfileUid === cred.user.uid) renderProfileView(cred.user.uid);
+        renderFeed();
+      }
     }
     showToast("Signed in with Google!", "success");
   } catch (err) {
@@ -1456,13 +1518,17 @@ function openProfile(uid, initialTab = "posts") {
   closePopovers();
   closeSheet(false);
   closeModals(false);
-  chatPanel?.classList.remove("open");
+  if (chatPanel?.classList.contains("open")) {
+    toggleChat(false);
+  }
+  clearFeedCommentListeners();
   postSection.style.display = "none";
   feedToolbar.style.display = "none";
   feed.style.display = "none";
   feedLoadMoreWrap.hidden = true;
   weekendMeter.hidden = true;
   leaderboardCard.hidden = true;
+  leaderboardToggleBtn?.setAttribute("aria-expanded", "false");
   if (leaderboardChipBtn) leaderboardChipBtn.hidden = true;
   profilePage.style.display = "block";
 
@@ -1490,6 +1556,8 @@ function toggleChat(forceOpen = null) {
     closeSheet(false);
     if (chatMode === "global") {
       markChatRead();
+    } else if (activeDmPartnerUid) {
+      openDmWith(activeDmPartnerUid);
     }
     setTimeout(() => {
       if (chatPanel.classList.contains("open") && !chatList.hidden) {
@@ -1497,6 +1565,9 @@ function toggleChat(forceOpen = null) {
         chatInput?.focus();
       }
     }, 120);
+  } else {
+    unsubChatDm?.();
+    unsubChatDm = null;
   }
   setActiveNav(profilePage.style.display === "block" ? "profile" : "feed");
 }
@@ -1626,6 +1697,22 @@ window.addEventListener("resize", () => {
   closeMentionPopup();
 });
 
+window.addEventListener(
+  "scroll",
+  e => {
+    const target = e.target;
+    if (
+      target instanceof Node &&
+      (emojiPicker?.contains(target) || mentionPopup?.contains(target))
+    ) {
+      return;
+    }
+    closeEmojiPicker();
+    closeMentionPopup();
+  },
+  true
+);
+
 document.addEventListener("click", e => {
   if (
     notifications?.classList.contains("open") &&
@@ -1709,8 +1796,8 @@ document.addEventListener("keydown", e => {
 /* =========================================================
    User Profile Cache, Follow, Bookmark & Block Helpers
 ========================================================= */
-function normalizeProfile(uid, data = {}) {
-  return {
+function normalizeProfile(uid, data = {}, includePrivate = false) {
+  const base = {
     uid,
     username: data.username || "User",
     photoURL: data.photoURL || "",
@@ -1718,11 +1805,24 @@ function normalizeProfile(uid, data = {}) {
     role: data.role || "",
     bio: data.bio || "",
     statusText: data.statusText || "",
-    bookmarks: Array.isArray(data.bookmarks) ? data.bookmarks : [],
-    following: Array.isArray(data.following) ? data.following : [],
-    blockedUsers: Array.isArray(data.blockedUsers) ? data.blockedUsers : [],
     createdAt: data.createdAt || null
   };
+  if (includePrivate || uid === currentUser?.uid) {
+    base.bookmarks = Array.isArray(data.bookmarks) ? data.bookmarks : [];
+    base.following = Array.isArray(data.following) ? data.following : [];
+    base.blockedUsers = Array.isArray(data.blockedUsers) ? data.blockedUsers : [];
+  } else {
+    base.following = Array.isArray(data.following) ? data.following : [];
+  }
+  return base;
+}
+
+function cacheProfile(uid, profile) {
+  const prev = userProfileCache.get(uid);
+  if (!prev || prev.username !== profile.username) {
+    userCacheVersion++;
+  }
+  userProfileCache.set(uid, profile);
 }
 
 function getBlockedSet() {
@@ -1748,8 +1848,8 @@ async function getUserProfile(uid, forceRefresh = false) {
 
   const p = getDoc(doc(db, "users", uid))
     .then(snap => {
-      const profile = normalizeProfile(uid, snap.exists() ? snap.data() : {});
-      userProfileCache.set(uid, profile);
+      const profile = normalizeProfile(uid, snap.exists() ? snap.data() : {}, uid === currentUser?.uid);
+      cacheProfile(uid, profile);
       return profile;
     })
     .catch(() => userProfileCache.get(uid) || normalizeProfile(uid))
@@ -1762,15 +1862,21 @@ async function getUserProfile(uid, forceRefresh = false) {
 }
 
 async function loadUsersDirectory() {
-  if (directoryUsersLoaded) return;
+  if (directoryUsersLoaded) return true;
+  if (!currentUser) return false;
+  const token = authStateToken;
+  const uid = currentUser.uid;
   try {
     const snap = await getDocs(collection(db, "users"));
+    if (token !== authStateToken || currentUser?.uid !== uid) return false;
     snap.docs.forEach(d => {
-      userProfileCache.set(d.id, normalizeProfile(d.id, d.data()));
+      cacheProfile(d.id, normalizeProfile(d.id, d.data(), d.id === uid));
     });
     directoryUsersLoaded = true;
+    return true;
   } catch {
     // Graceful fallback: cached authors from posts/chats remain available.
+    return false;
   }
 }
 
@@ -1795,34 +1901,44 @@ function syncCurrentUserUI(profile) {
 
 async function toggleBookmark(postId) {
   if (!currentUser || !postId) return;
+  const uid = currentUser.uid;
+  const prevProfile = currentProfile;
   const saved = getBookmarksSet().has(postId);
-  const next = new Set(currentProfile?.bookmarks || []);
+  const next = new Set(prevProfile?.bookmarks || []);
   saved ? next.delete(postId) : next.add(postId);
-  const updated = { ...currentProfile, bookmarks: [...next] };
-  userProfileCache.set(currentUser.uid, updated);
+  const updated = { ...prevProfile, bookmarks: [...next] };
+  userProfileCache.set(uid, updated);
   syncCurrentUserUI(updated);
   renderFeed();
-  if (viewedProfileUid === currentUser.uid) renderProfileTabs(currentUser.uid);
+  if (viewedProfileUid === uid) renderProfileTabs(uid);
 
   try {
     await setDoc(
-      doc(db, "users", currentUser.uid),
+      doc(db, "users", uid),
       { bookmarks: saved ? arrayRemove(postId) : arrayUnion(postId) },
       { merge: true }
     );
     showToast(saved ? "Removed from Saved" : "Post saved!", "success", 1800);
   } catch (err) {
+    if (currentUser?.uid === uid && prevProfile) {
+      userProfileCache.set(uid, prevProfile);
+      syncCurrentUserUI(prevProfile);
+      renderFeed();
+      if (viewedProfileUid === uid) renderProfileTabs(uid);
+    }
     showToast(`Couldn't update bookmark: ${err?.message || "Try again"}`, "error");
   }
 }
 
 async function toggleFollowUser(targetUid) {
   if (!currentUser || !targetUid || targetUid === currentUser.uid) return;
+  const uid = currentUser.uid;
+  const prevProfile = currentProfile;
   const isFollowing = getFollowingSet().has(targetUid);
-  const next = new Set(currentProfile?.following || []);
+  const next = new Set(prevProfile?.following || []);
   isFollowing ? next.delete(targetUid) : next.add(targetUid);
-  const updated = { ...currentProfile, following: [...next] };
-  userProfileCache.set(currentUser.uid, updated);
+  const updated = { ...prevProfile, following: [...next] };
+  userProfileCache.set(uid, updated);
   syncCurrentUserUI(updated);
   if (viewedProfileUid === targetUid) {
     followUserBtn.textContent = isFollowing ? "Follow" : "Following";
@@ -1831,7 +1947,7 @@ async function toggleFollowUser(targetUid) {
 
   try {
     await setDoc(
-      doc(db, "users", currentUser.uid),
+      doc(db, "users", uid),
       { following: isFollowing ? arrayRemove(targetUid) : arrayUnion(targetUid) },
       { merge: true }
     );
@@ -1840,12 +1956,28 @@ async function toggleFollowUser(targetUid) {
     }
     showToast(isFollowing ? "Unfollowed user" : "Following!", "success", 1800);
   } catch (err) {
+    if (currentUser?.uid === uid && prevProfile) {
+      userProfileCache.set(uid, prevProfile);
+      syncCurrentUserUI(prevProfile);
+      if (viewedProfileUid === targetUid) {
+        followUserBtn.textContent = isFollowing ? "Following" : "Follow";
+        followUserBtn.className = `btn btn-sm ${isFollowing ? "btn-secondary" : "btn-primary"}`;
+      }
+    }
     showToast(`Couldn't update follow: ${err?.message || "Try again"}`, "error");
   }
 }
 
+function applyBlockFilterToRenderedComments() {
+  const blocked = getBlockedSet();
+  document.querySelectorAll(".comment-item[data-comment-uid]").forEach(el => {
+    el.hidden = blocked.has(el.dataset.commentUid);
+  });
+}
+
 async function toggleBlockUser(targetUid) {
   if (!currentUser || !targetUid || targetUid === currentUser.uid) return;
+  const uid = currentUser.uid;
   const isBlocked = getBlockedSet().has(targetUid);
   if (!isBlocked) {
     const ok = await askConfirm(
@@ -1853,30 +1985,43 @@ async function toggleBlockUser(targetUid) {
       "Block user?",
       "Block"
     );
-    if (!ok) return;
+    if (!ok || currentUser?.uid !== uid) return;
   }
 
-  const next = new Set(currentProfile?.blockedUsers || []);
+  const prevProfile = currentProfile;
+  const next = new Set(prevProfile?.blockedUsers || []);
   isBlocked ? next.delete(targetUid) : next.add(targetUid);
-  const updated = { ...currentProfile, blockedUsers: [...next] };
-  userProfileCache.set(currentUser.uid, updated);
+  const updated = { ...prevProfile, blockedUsers: [...next] };
+  userProfileCache.set(uid, updated);
   syncCurrentUserUI(updated);
 
   try {
     await setDoc(
-      doc(db, "users", currentUser.uid),
+      doc(db, "users", uid),
       { blockedUsers: isBlocked ? arrayRemove(targetUid) : arrayUnion(targetUid) },
       { merge: true }
     );
     showToast(isBlocked ? "User unblocked" : "User blocked", "info");
     renderBlockedUsersSettings();
+    applyBlockFilterToRenderedComments();
+    if (!isBlocked && activeDmPartnerUid === targetUid) {
+      unsubChatDm?.();
+      unsubChatDm = null;
+      activeDmPartnerUid = null;
+    }
+    if (!isBlocked && viewedProfileUid === targetUid) {
+      showFeedView();
+    } else if (viewedProfileUid === targetUid) {
+      blockUserBtn.textContent = "Block";
+    }
     renderFeed();
     renderActiveChatMessages();
-    if (viewedProfileUid === targetUid) {
-      blockUserBtn.textContent = isBlocked ? "Block" : "Unblock";
-    }
     if (!leaderboardCard.hidden) renderLeaderboard();
   } catch (err) {
+    if (currentUser?.uid === uid && prevProfile) {
+      userProfileCache.set(uid, prevProfile);
+      syncCurrentUserUI(prevProfile);
+    }
     showToast(`Couldn't update block list: ${err?.message || "Try again"}`, "error");
   }
 }
@@ -1964,13 +2109,15 @@ anonToggleBtn?.addEventListener("click", () => {
 function getComposerPollPayload() {
   if (!pollBuilderOpen) return null;
   const question = pollQuestionInput.value.trim();
-  const options = Array.from(pollOptionsContainer.querySelectorAll("input"))
+  const rawOptions = Array.from(pollOptionsContainer.querySelectorAll("input"))
     .map(i => i.value.trim())
     .filter(Boolean);
-  if (!question || options.length < 2) return null;
+  if (!question || rawOptions.length < 2) return null;
+  const uniqueCheck = new Set(rawOptions.map(o => o.toLowerCase()));
+  if (uniqueCheck.size !== rawOptions.length) return { error: "duplicate" };
   return {
     question,
-    options: options.map(text => ({ text, votes: [] }))
+    options: rawOptions.map(text => ({ text, votes: [] }))
   };
 }
 
@@ -1982,6 +2129,12 @@ function setComposerBusy(busy) {
   removeMediaBtn.disabled = busy;
   togglePollBtn.disabled = busy;
   anonToggleBtn.disabled = busy;
+  pollQuestionInput.disabled = busy;
+  addPollOptionBtn.disabled = busy;
+  removePollBtn.disabled = busy;
+  pollOptionsContainer.querySelectorAll("input, button").forEach(el => {
+    el.disabled = busy;
+  });
   attachImageLabel?.classList.toggle("disabled", busy);
   attachVideoLabel?.classList.toggle("disabled", busy);
   attachImageLabel?.setAttribute("tabindex", busy ? "-1" : "0");
@@ -1998,11 +2151,12 @@ function updateComposerState() {
   postInput.style.height = "auto";
   postInput.style.height = `${Math.min(postInput.scrollHeight, 220)}px`;
 
+  const pollVal = getComposerPollPayload();
   const hasContent =
     postInput.value.trim().length > 0 ||
     selectedImages.length > 0 ||
     Boolean(selectedVideo) ||
-    Boolean(getComposerPollPayload());
+    Boolean(pollVal && !pollVal.error);
 
   postBtn.disabled = isPosting || !hasContent;
 }
@@ -2031,6 +2185,7 @@ function renderComposerImagesPreview() {
 }
 
 function clearMediaSelection() {
+  mediaSelectionToken++;
   selectedImages.forEach(item => URL.revokeObjectURL(item.objectUrl));
   selectedImages = [];
   if (selectedVideo?.objectUrl) URL.revokeObjectURL(selectedVideo.objectUrl);
@@ -2049,9 +2204,10 @@ function clearMediaSelection() {
 postImageInput?.addEventListener("change", async () => {
   const files = Array.from(postImageInput.files || []);
   postImageInput.value = "";
-  if (!files.length || isPosting) return;
+  if (!files.length || isPosting || !currentUser) return;
 
   if (selectedVideo) {
+    mediaSelectionToken++;
     URL.revokeObjectURL(selectedVideo.objectUrl);
     selectedVideo = null;
     postVideoPreview.hidden = true;
@@ -2059,8 +2215,12 @@ postImageInput?.addEventListener("change", async () => {
     postVideoName.textContent = "";
   }
 
+  const token = mediaSelectionToken;
+  const uid = currentUser.uid;
   let compressedAny = false;
+
   for (const rawFile of files) {
+    if (token !== mediaSelectionToken || isPosting || currentUser?.uid !== uid) return;
     if (selectedImages.length >= MAX_POST_IMAGES) {
       showToast(`Maximum ${MAX_POST_IMAGES} photos per post.`, "info");
       break;
@@ -2074,11 +2234,16 @@ postImageInput?.addEventListener("change", async () => {
       continue;
     }
     const processed = await compressImage(rawFile);
+    if (token !== mediaSelectionToken || isPosting || currentUser?.uid !== uid) return;
+    if (selectedImages.length >= MAX_POST_IMAGES) {
+      showToast(`Maximum ${MAX_POST_IMAGES} photos per post.`, "info");
+      break;
+    }
     if (processed.size < rawFile.size) compressedAny = true;
     selectedImages.push({ file: processed, objectUrl: URL.createObjectURL(processed) });
   }
 
-  if (selectedImages.length) {
+  if (token === mediaSelectionToken && selectedImages.length) {
     mediaPreview.hidden = false;
     renderComposerImagesPreview();
     if (compressedAny) showToast("Photos compressed for faster upload", "info", 1800);
@@ -2135,41 +2300,57 @@ postBtn?.addEventListener("click", async () => {
   if (!currentUser || isPosting) return;
   const text = postInput.value.trim();
   const pollPayload = getComposerPollPayload();
+  if (pollBuilderOpen && pollPayload?.error === "duplicate") {
+    showToast("Poll options must be unique.", "error");
+    return;
+  }
   if (pollBuilderOpen && !pollPayload) {
     showToast("Enter a poll question and at least 2 options.", "error");
     return;
   }
   if (!text && !selectedImages.length && !selectedVideo && !pollPayload) return;
 
+  const uid = currentUser.uid;
+  const token = authStateToken;
+  const imagesToUpload = [...selectedImages];
+  const videoToUpload = selectedVideo;
+
   setComposerBusy(true);
-  postBtn.textContent = selectedImages.length || selectedVideo ? "Uploading…" : "Posting…";
+  postBtn.textContent = imagesToUpload.length || videoToUpload ? "Uploading…" : "Posting…";
 
   const uploadedRefs = [];
   try {
     let videoURL = "";
     const imageURLs = [];
 
-    if (selectedImages.length) {
-      for (const item of selectedImages) {
+    if (imagesToUpload.length) {
+      for (const item of imagesToUpload) {
+        if (token !== authStateToken || currentUser?.uid !== uid) {
+          throw new Error("Session changed while uploading.");
+        }
         const safeName = item.file.name.replace(/[^\w.\-]/g, "_");
-        const storagePath = `posts/${currentUser.uid}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${safeName}`;
+        const storagePath = `posts/${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${safeName}`;
         const fileRef = ref(storage, storagePath);
         await uploadBytes(fileRef, item.file);
         uploadedRefs.push(fileRef);
         imageURLs.push(await getDownloadURL(fileRef));
       }
-    } else if (selectedVideo) {
-      const safeName = selectedVideo.file.name.replace(/[^\w.\-]/g, "_");
-      const storagePath = `posts/${currentUser.uid}/${Date.now()}-${safeName}`;
+    } else if (videoToUpload) {
+      const safeName = videoToUpload.file.name.replace(/[^\w.\-]/g, "_");
+      const storagePath = `posts/${uid}/${Date.now()}-${safeName}`;
       const fileRef = ref(storage, storagePath);
-      await uploadBytes(fileRef, selectedVideo.file);
+      await uploadBytes(fileRef, videoToUpload.file);
       uploadedRefs.push(fileRef);
       videoURL = await getDownloadURL(fileRef);
     }
 
+    if (token !== authStateToken || currentUser?.uid !== uid) {
+      throw new Error("Session changed before publishing.");
+    }
+
     const postRef = await addDoc(collection(db, "posts"), {
       text,
-      uid: currentUser.uid,
+      uid,
       createdAt: serverTimestamp(),
       likedBy: [],
       reactions: {},
@@ -2181,12 +2362,11 @@ postBtn?.addEventListener("click", async () => {
       poll: pollPayload || null
     });
 
-    // Notify @mentioned users (skip if anonymous or self)
     if (text && !isAnonymousPost) {
       const mentioned = extractMentionedUids(text);
       const actor = currentProfile?.username || "Someone";
-      mentioned.forEach(uid => {
-        tryCreateNotification(uid, `${actor} mentioned you in a post`, postRef.id);
+      mentioned.forEach(targetUid => {
+        tryCreateNotification(targetUid, `${actor} mentioned you in a post`, postRef.id);
       });
     }
 
@@ -2204,7 +2384,9 @@ postBtn?.addEventListener("click", async () => {
     showToast("Post published!", "success");
   } catch (err) {
     uploadedRefs.forEach(r => deleteObject(r).catch(() => {}));
-    showToast(`Failed to post: ${err?.message || "Try again"}`, "error", 4200);
+    if (token === authStateToken) {
+      showToast(`Failed to post: ${err?.message || "Try again"}`, "error", 4200);
+    }
   } finally {
     postBtn.textContent = "Post";
     setComposerBusy(false);
@@ -2494,18 +2676,18 @@ function getFilteredPosts() {
   const blocked = getBlockedSet();
   const following = getFollowingSet();
   const bookmarks = getBookmarksSet();
+  const hashtagRe = activeHashtagFilter
+    ? new RegExp(`(^|[^\\w])#${escapeRegex(activeHashtagFilter)}(?![\\w])`, "i")
+    : null;
 
   return allPosts.filter(post => {
     if (blocked.has(post.uid)) return false;
-    if (activeFilter === "following" && !following.has(post.uid)) return false;
+    if (activeFilter === "following" && (post.isAnonymous || !following.has(post.uid))) return false;
     if (activeFilter === "media" && !getPostImages(post).length && !post.videoURL) return false;
     if (activeFilter === "saved" && !bookmarks.has(post.id)) return false;
     if (activeFilter === "mine" && post.uid !== currentUser?.uid) return false;
     if (activeTagFilter && post.tag !== activeTagFilter) return false;
-    if (activeHashtagFilter) {
-      const needle = `#${activeHashtagFilter.toLowerCase()}`;
-      if (!(post.text || "").toLowerCase().includes(needle)) return false;
-    }
+    if (hashtagRe && !hashtagRe.test(post.text || "")) return false;
     if (!q) return true;
 
     const author = post.isAnonymous
@@ -2546,7 +2728,7 @@ function createPostMediaElement(post) {
       img.loading = "lazy";
       img.addEventListener("click", () => openLightbox(url, images));
       img.addEventListener("error", () => {
-        failedImageUrls.add(url);
+        markFailedImageUrl(url);
         item.remove();
         if (!grid.children.length) grid.remove();
       });
@@ -2786,27 +2968,8 @@ function updatePostCard(card, post) {
   const editedEl = card.querySelector(".post-edited-label");
   if (editedEl) editedEl.hidden = !post.editedAt;
 
-  // Update text if edited
-  const textKey = `${post.text || ""}|${userProfileCache.size}`;
-  const textEl = card.querySelector(".post-text");
-  if (post.text) {
-    if (textEl && textEl.dataset.textKey !== textKey) {
-      textEl.dataset.textKey = textKey;
-      textEl.innerHTML = formatRichText(post.text);
-      bindRichTextClicks(textEl);
-    } else if (!textEl) {
-      const div = document.createElement("div");
-      div.className = "post-text";
-      div.dataset.textKey = textKey;
-      div.innerHTML = formatRichText(post.text);
-      bindRichTextClicks(div);
-      card.querySelector(".post-header").after(div);
-    }
-  } else if (textEl) {
-    textEl.remove();
-  }
-
-  // Update tag pill
+  // Update tag pill (always right after header)
+  const headerEl = card.querySelector(".post-header");
   let tagBtn = card.querySelector(".post-tag-pill");
   if (post.tag) {
     if (!tagBtn) {
@@ -2817,11 +2980,49 @@ function updatePostCard(card, post) {
         setTagFilter(post.tag);
         showFeedView();
       });
-      card.querySelector(".post-header").after(tagBtn);
+      headerEl.after(tagBtn);
     }
     tagBtn.textContent = post.tag;
   } else if (tagBtn) {
     tagBtn.remove();
+    tagBtn = null;
+  }
+
+  // Update text (always right after tag pill or header) and link preview
+  const textKey = `${post.text || ""}|${userCacheVersion}`;
+  let textEl = card.querySelector(".post-text");
+  const prevRawText = textEl?.dataset.rawText ?? "";
+  if (post.text) {
+    if (textEl && textEl.dataset.textKey !== textKey) {
+      textEl.dataset.textKey = textKey;
+      textEl.dataset.rawText = post.text;
+      textEl.innerHTML = formatRichText(post.text);
+      bindRichTextClicks(textEl);
+    } else if (!textEl) {
+      textEl = document.createElement("div");
+      textEl.className = "post-text";
+      textEl.dataset.textKey = textKey;
+      textEl.dataset.rawText = post.text;
+      textEl.innerHTML = formatRichText(post.text);
+      bindRichTextClicks(textEl);
+      (tagBtn || headerEl).after(textEl);
+    }
+  } else if (textEl) {
+    textEl.remove();
+    textEl = null;
+  }
+
+  if (prevRawText !== (post.text || "")) {
+    const existingPreview = card.querySelector(".link-preview-card");
+    const nextPreview = createLinkPreviewElement(post.text);
+    if (existingPreview && nextPreview) {
+      existingPreview.replaceWith(nextPreview);
+    } else if (existingPreview && !nextPreview) {
+      existingPreview.remove();
+    } else if (!existingPreview && nextPreview) {
+      const actionsEl = card.querySelector(".post-actions");
+      card.insertBefore(nextPreview, actionsEl);
+    }
   }
 
   // Poll update
@@ -2865,7 +3066,7 @@ function attachPostComments(post, card, listenerMap) {
   const commentCount = card.querySelector(".commentCount");
 
   const unsubComments = onSnapshot(
-    query(collection(db, "posts", post.id, "comments")),
+    query(collection(db, "posts", post.id, "comments"), orderBy("createdAt", "desc"), limit(COMMENT_PAGE_LIMIT)),
     commentSnap => {
       if (!card.isConnected) return;
       const blocked = getBlockedSet();
@@ -2874,6 +3075,12 @@ function attachPostComments(post, card, listenerMap) {
         .sort((a, b) => tsToMillis(a.data().createdAt) - tsToMillis(b.data().createdAt));
 
       commentCount.textContent = sortedDocs.length ? String(sortedDocs.length) : "";
+
+      // Don't blow away an active inline comment edit form
+      if (commentList.querySelector(".comment-edit-form")) {
+        return;
+      }
+
       commentList.innerHTML = "";
 
       sortedDocs.forEach(cDoc => {
@@ -2885,6 +3092,7 @@ function attachPostComments(post, card, listenerMap) {
 
         const row = document.createElement("div");
         row.className = "comment-item";
+        row.dataset.commentUid = cd.uid || "";
         row.innerHTML = `
           <div class="avatar comment-avatar"></div>
           <div class="comment-bubble">
@@ -3041,9 +3249,6 @@ function buildPostCard(post) {
   const mediaEl = createPostMediaElement(post);
   if (mediaEl) card.insertBefore(mediaEl, actionsEl);
 
-  const linkPreview = createLinkPreviewElement(post.text);
-  if (linkPreview) card.insertBefore(linkPreview, actionsEl);
-
   updatePostCard(card, post);
 
   // Lazy-refresh author info if not cached & not anonymous
@@ -3081,6 +3286,10 @@ function buildPostCard(post) {
       try {
         const cSnap = await getDocs(collection(db, "posts", post.id, "comments"));
         await Promise.all(cSnap.docs.map(cd => deleteDoc(cd.ref).catch(() => {})));
+      } catch {}
+      try {
+        const nSnap = await getDocs(query(collection(db, "notifications"), where("postId", "==", post.id)));
+        await Promise.all(nSnap.docs.map(nd => deleteDoc(nd.ref).catch(() => {})));
       } catch {}
       await deleteDoc(doc(db, "posts", post.id));
 
@@ -3136,7 +3345,8 @@ function buildPostCard(post) {
     const liveAuthor = live.isAnonymous
       ? "Anonymous Majdoor"
       : userProfileCache.get(live.uid)?.username || card.querySelector(".post-username")?.textContent || "User";
-    const shareText = `${liveAuthor}: ${live.text || live.imageURL || live.videoURL || ""}`.trim();
+    const mediaUrls = [...getPostImages(live), safeUrl(live.videoURL)].filter(Boolean).join(" ");
+    const shareText = `${liveAuthor}: ${live.text || mediaUrls || ""}`.trim();
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareText);
@@ -3204,6 +3414,9 @@ function reconcilePostList(container, visiblePosts, cardMap, listenerMap, emptyH
       }
     }
   }
+  if (mentionTargetInput && !mentionTargetInput.isConnected) {
+    closeMentionPopup();
+  }
 
   if (!visiblePosts.length) {
     if (existingEmpty) {
@@ -3256,12 +3469,19 @@ function renderFeed() {
   </div>`;
 
   reconcilePostList(feed, paginated, feedCardMap, commentUnsubs, emptyHtml);
-  feedLoadMoreWrap.hidden = profilePage.style.display === "block" || allFiltered.length <= paginated.length;
+  feedLoadMoreWrap.hidden =
+    profilePage.style.display === "block" ||
+    (allFiltered.length <= paginated.length && !hasMorePostsFromServer);
 }
 
 loadMoreBtn?.addEventListener("click", () => {
+  const prevLoadedCount = allPosts.length;
   feedLimit += POSTS_PAGE_SIZE;
   renderFeed();
+  if (hasMorePostsFromServer && feedLimit >= prevLoadedCount) {
+    unsubPosts?.();
+    unsubPosts = listenToPosts({ keepExisting: true });
+  }
 });
 
 function setTagFilter(tag) {
@@ -3277,15 +3497,21 @@ tagFilterStrip?.querySelectorAll(".tag-filter-pill").forEach(btn => {
   btn.addEventListener("click", () => setTagFilter(btn.dataset.tagFilter || ""));
 });
 
-function listenToPosts() {
-  feedLoaded = false;
-  clearFeedCommentListeners();
-  renderSkeletons();
+function listenToPosts({ keepExisting = false } = {}) {
+  if (!keepExisting) {
+    feedLoaded = false;
+    hasMorePostsFromServer = false;
+    clearFeedCommentListeners();
+    renderSkeletons();
+  }
 
+  const queryLimit = feedLimit + 1;
   return onSnapshot(
-    query(collection(db, "posts")),
+    query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(queryLimit)),
     snap => {
+      hasMorePostsFromServer = snap.docs.length > feedLimit;
       allPosts = snap.docs
+        .slice(0, feedLimit)
         .map(d => ({ id: d.id, ...d.data() }))
         .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
       feedLoaded = true;
@@ -3297,6 +3523,7 @@ function listenToPosts() {
     },
     err => {
       feedLoaded = true;
+      hasMorePostsFromServer = false;
       clearFeedCommentListeners();
       feed.innerHTML = `<div class="empty-state"><h3>Couldn’t load feed</h3><p>${safeText(err?.message || "Please try again later.")}</p></div>`;
     }
@@ -3518,7 +3745,7 @@ function renderProfileTabs(uid) {
             img.loading = "lazy";
             img.addEventListener("click", () => openLightbox(imgUrl, imgs));
             img.addEventListener("error", () => {
-              failedImageUrls.add(imgUrl);
+              markFailedImageUrl(imgUrl);
               tile.remove();
             });
             tile.appendChild(img);
@@ -3532,6 +3759,7 @@ function renderProfileTabs(uid) {
             vid.controls = true;
             vid.playsInline = true;
             vid.preload = "metadata";
+            vid.addEventListener("error", () => tile.remove());
             tile.appendChild(vid);
             profileMediaPane.appendChild(tile);
           }
@@ -3581,6 +3809,8 @@ async function uploadProfileImage(rawFile, fieldName, storageKey, btnEl) {
     return;
   }
 
+  const uid = currentUser.uid;
+  const token = authStateToken;
   isUploadingProfileMedia = true;
   const prevText = btnEl?.textContent;
   uploadAvatarBtn.disabled = true;
@@ -3589,19 +3819,25 @@ async function uploadProfileImage(rawFile, fieldName, storageKey, btnEl) {
 
   try {
     const file = await compressImage(rawFile, fieldName === "coverURL" ? 1600 : 800, 0.85);
-    const fileRef = ref(storage, `${storageKey}/${currentUser.uid}`);
+    if (token !== authStateToken || currentUser?.uid !== uid) return;
+    const fileRef = ref(storage, `${storageKey}/${uid}`);
     await uploadBytes(fileRef, file);
+    if (token !== authStateToken || currentUser?.uid !== uid) return;
     const url = await getDownloadURL(fileRef);
-    await setDoc(doc(db, "users", currentUser.uid), { [fieldName]: url }, { merge: true });
+    if (token !== authStateToken || currentUser?.uid !== uid) return;
+    await setDoc(doc(db, "users", uid), { [fieldName]: url }, { merge: true });
+    if (token !== authStateToken || currentUser?.uid !== uid) return;
 
-    const merged = { ...(currentProfile || normalizeProfile(currentUser.uid)), [fieldName]: url };
-    userProfileCache.set(currentUser.uid, merged);
+    const merged = { ...(currentProfile || normalizeProfile(uid)), [fieldName]: url };
+    cacheProfile(uid, merged);
     syncCurrentUserUI(merged);
-    if (viewedProfileUid === currentUser.uid) await renderProfileView(currentUser.uid);
+    if (viewedProfileUid === uid) await renderProfileView(uid);
     renderFeed();
     showToast(fieldName === "photoURL" ? "Profile photo updated!" : "Cover photo updated!", "success");
   } catch (err) {
-    showToast(`Upload failed: ${err?.message || "Try again"}`, "error");
+    if (token === authStateToken) {
+      showToast(`Upload failed: ${err?.message || "Try again"}`, "error");
+    }
   } finally {
     isUploadingProfileMedia = false;
     uploadAvatarBtn.disabled = false;
@@ -3632,8 +3868,11 @@ statusPresets?.querySelectorAll(".preset-chip").forEach(chip => {
 
 async function openEditProfileModal() {
   if (!currentUser) return;
+  const uid = currentUser.uid;
+  const token = authStateToken;
   saveFocus();
-  const p = currentProfile || (await getUserProfile(currentUser.uid));
+  const p = currentProfile || (await getUserProfile(uid));
+  if (token !== authStateToken || currentUser?.uid !== uid) return;
   editUsernameInput.value = p.username || "";
   editRoleInput.value = p.role || "";
   editStatusInput.value = p.statusText || "";
@@ -3661,6 +3900,8 @@ editProfileModal?.addEventListener("click", e => {
 editProfileForm?.addEventListener("submit", async e => {
   e.preventDefault();
   if (!currentUser) return;
+  const uid = currentUser.uid;
+  const token = authStateToken;
   const newName = editUsernameInput.value.trim();
   if (!newName) {
     showToast("Display name cannot be empty.", "error");
@@ -3678,17 +3919,20 @@ editProfileForm?.addEventListener("submit", async e => {
   };
 
   try {
-    await setDoc(doc(db, "users", currentUser.uid), patch, { merge: true });
-    const merged = { ...(currentProfile || normalizeProfile(currentUser.uid)), ...patch };
-    userProfileCache.set(currentUser.uid, merged);
+    await setDoc(doc(db, "users", uid), patch, { merge: true });
+    if (token !== authStateToken || currentUser?.uid !== uid) return;
+    const merged = { ...(currentProfile || normalizeProfile(uid)), ...patch };
+    cacheProfile(uid, merged);
     syncCurrentUserUI(merged);
-    if (viewedProfileUid === currentUser.uid) await renderProfileView(currentUser.uid);
+    if (viewedProfileUid === uid) await renderProfileView(uid);
     renderFeed();
     editProfileModal.hidden = true;
     restoreFocus();
     showToast("Profile updated!", "success");
   } catch (err) {
-    showToast(`Failed to save profile: ${err?.message || "Try again"}`, "error");
+    if (token === authStateToken) {
+      showToast(`Failed to save profile: ${err?.message || "Try again"}`, "error");
+    }
   } finally {
     saveProfileBtn.disabled = false;
     saveProfileBtn.textContent = "Save Changes";
@@ -3822,10 +4066,16 @@ function renderActiveChatMessages() {
 }
 
 async function renderDmDirectory() {
+  if (!currentUser) return;
+  const uid = currentUser.uid;
+  const token = authStateToken;
   await loadUsersDirectory();
+  if (token !== authStateToken || currentUser?.uid !== uid || chatMode !== "dms" || activeDmPartnerUid) {
+    return;
+  }
   const blocked = getBlockedSet();
   const users = [...userProfileCache.values()]
-    .filter(u => u.uid && u.uid !== currentUser?.uid && !blocked.has(u.uid))
+    .filter(u => u.uid && u.uid !== uid && !blocked.has(u.uid))
     .sort((a, b) => (a.username || "").localeCompare(b.username || ""));
 
   dmDirectory.innerHTML = "";
@@ -3851,6 +4101,16 @@ async function renderDmDirectory() {
   });
 }
 
+function markDmRead(partnerUid) {
+  if (!currentUser || !partnerUid) return;
+  const key = `chatLastReadDm_${currentUser.uid}_${partnerUid}`;
+  const prev = Number(localStorage.getItem(key) || 0);
+  const newest = chatMessagesDm.reduce((max, m) => Math.max(max, tsToMillis(m.createdAt)), 0);
+  if (newest > prev) {
+    localStorage.setItem(key, String(newest));
+  }
+}
+
 function openDmWith(partnerUid) {
   if (!currentUser || !partnerUid || partnerUid === currentUser.uid) return;
   activeDmPartnerUid = partnerUid;
@@ -3865,17 +4125,20 @@ function openDmWith(partnerUid) {
   chatMessagesDm = [];
   const roomId = getDmRoomId(currentUser.uid, partnerUid);
   unsubChatDm = onSnapshot(
-    query(collection(db, "chats", roomId, "messages")),
+    query(collection(db, "chats", roomId, "messages"), orderBy("createdAt", "desc"), limit(CHAT_PAGE_LIMIT)),
     snap => {
       chatMessagesDm = snap.docs
         .map(d => ({ id: d.id, ...d.data() }))
         .sort((a, b) => tsToMillis(a.createdAt) - tsToMillis(b.createdAt));
       if (chatMode === "dms" && activeDmPartnerUid === partnerUid) {
+        if (chatPanel.classList.contains("open")) markDmRead(partnerUid);
         renderActiveChatMessages();
       }
     },
     () => {
-      chatList.innerHTML = `<div class="chat-empty">Unable to load direct messages right now.</div>`;
+      if (chatMode === "dms" && activeDmPartnerUid === partnerUid) {
+        chatList.innerHTML = `<div class="chat-empty">Unable to load direct messages right now.</div>`;
+      }
     }
   );
 
@@ -3911,7 +4174,7 @@ chatBackBtn?.addEventListener("click", () => {
 
 function listenToGlobalChat() {
   return onSnapshot(
-    query(collection(db, "chats", "global", "messages")),
+    query(collection(db, "chats", "global", "messages"), orderBy("createdAt", "desc"), limit(CHAT_PAGE_LIMIT)),
     snap => {
       chatMessagesGlobal = snap.docs
         .map(d => ({ id: d.id, ...d.data() }))
@@ -3979,6 +4242,14 @@ onAuthStateChanged(auth, async user => {
   unsubChatGlobal = null;
   unsubChatDm?.();
   unsubChatDm = null;
+  if (relativeTimeTimer) {
+    clearInterval(relativeTimeTimer);
+    relativeTimeTimer = null;
+  }
+  if (weekendMeterTimer) {
+    clearInterval(weekendMeterTimer);
+    weekendMeterTimer = null;
+  }
   clearFeedCommentListeners();
   clearProfileCommentListeners();
   clearSavedCommentListeners();
@@ -3994,11 +4265,12 @@ onAuthStateChanged(auth, async user => {
 
     syncCurrentUserUI(profile);
     updateWeekendMeter();
+    relativeTimeTimer = window.setInterval(refreshRelativeTimes, 60 * 1000);
+    weekendMeterTimer = window.setInterval(updateWeekendMeter, 60 * 1000);
     unsubPosts = listenToPosts();
     unsubNotifs = listenToNotifications(user);
     unsubChatGlobal = listenToGlobalChat();
     updateComposerState();
-    loadUsersDirectory();
   } else {
     allPosts = [];
     notifItems = [];
@@ -4014,11 +4286,13 @@ onAuthStateChanged(auth, async user => {
     activeHashtagFilter = "";
     searchQuery = "";
     feedLimit = POSTS_PAGE_SIZE;
+    hasMorePostsFromServer = false;
     forceScrollChat = false;
     isAnonymousPost = false;
     selectedComposerTag = "";
     directoryUsersLoaded = false;
 
+    failedImageUrls.clear();
     likeInFlight.clear();
     reactionInFlight.clear();
     pollVoteInFlight.clear();
@@ -4038,6 +4312,7 @@ onAuthStateChanged(auth, async user => {
     composerTags?.querySelectorAll(".tag-chip").forEach(c => c.classList.remove("active"));
     anonToggleBtn?.classList.remove("active");
     anonToggleBtn?.setAttribute("aria-pressed", "false");
+    leaderboardToggleBtn?.setAttribute("aria-expanded", "false");
     resetPollBuilder();
 
     postInput.value = "";
@@ -4056,6 +4331,8 @@ onAuthStateChanged(auth, async user => {
     notificationList.innerHTML = "";
     updateNotifBadge();
     updateChatBadge();
+    closeMentionPopup();
+    closeEmojiPicker();
     closeAllOverlays();
     chatPanel?.classList.remove("open");
     setLoginMode();

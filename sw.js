@@ -1,4 +1,4 @@
-const CACHE_NAME = "corporate-majdoor-v1";
+const CACHE_NAME = "corporate-majdoor-v2";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -6,16 +6,18 @@ const STATIC_ASSETS = [
   "./app.js",
   "./manifest.json",
   "./logo-light.png",
-  "./logo-dark.png"
+  "./logo-dark.png",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png"
 ];
 
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then(cache => cache.addAll(STATIC_ASSETS))
-      .then(() => self.skipWaiting())
-      .catch(() => {})
+    caches.open(CACHE_NAME).then(async cache => {
+      await Promise.allSettled(STATIC_ASSETS.map(asset => cache.add(asset)));
+      return self.skipWaiting();
+    })
   );
 });
 
@@ -34,17 +36,16 @@ self.addEventListener("fetch", event => {
   const { request } = event;
   if (request.method !== "GET") return;
 
-  const url = new URL(request.url);
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML/JS/CSS so updates appear promptly, falling back to cache offline
-  if (
-    request.mode === "navigate" ||
-    url.pathname.endsWith(".html") ||
-    url.pathname.endsWith(".js") ||
-    url.pathname.endsWith(".css") ||
-    url.pathname.endsWith(".json")
-  ) {
+  // Navigation requests: network-first, fall back to cached HTML
+  if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
         .then(res => {
@@ -59,18 +60,45 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Cache-first for static images/icons
-  event.respondWith(
-    caches.match(request).then(
-      cached =>
-        cached ||
-        fetch(request).then(res => {
+  // Code/data assets: network-first, return matching cache or real 503 (never HTML!)
+  if (
+    url.pathname.endsWith(".html") ||
+    url.pathname.endsWith(".js") ||
+    url.pathname.endsWith(".css") ||
+    url.pathname.endsWith(".json")
+  ) {
+    event.respondWith(
+      fetch(request)
+        .then(res => {
           if (res.ok) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
           }
           return res;
         })
-    )
+        .catch(() =>
+          caches.match(request).then(
+            cached => cached || new Response("", { status: 503, statusText: "Offline" })
+          )
+        )
+    );
+    return;
+  }
+
+  // Static images/icons: stale-while-revalidate so updates arrive cleanly
+  event.respondWith(
+    caches.match(request).then(cached => {
+      const fetchPromise = fetch(request)
+        .then(res => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          }
+          return res;
+        })
+        .catch(() => cached || new Response("", { status: 503, statusText: "Offline" }));
+
+      return cached || fetchPromise;
+    })
   );
 });
