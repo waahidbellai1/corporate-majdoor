@@ -10,7 +10,12 @@ service cloud.firestore {
     }
 
     function isDmParticipant(roomId) {
-      return isSignedIn() && roomId.matches('^dm_.*' + request.auth.uid + '.*$');
+      return isSignedIn()
+        && roomId != 'global'
+        && (
+          roomId.matches('^dm_' + request.auth.uid + '_[^_]+$')
+          || roomId.matches('^dm_[^_]+_' + request.auth.uid + '$')
+        );
     }
 
     // User profiles
