@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax checks
+        run: |
+          node --input-type=module --check < app.js
+          node --input-type=module --check < js/config.js
+          node --input-type=module --check < js/utils.js
+          node --input-type=module --check < js/office-data.js
+          node --input-type=module --check < js/firebase.js
+          node --check sw.js
+          jq empty manifest.json
+
+      - name: DOM IDs, duplicate function, and icon checks
+        run: |
+          python3 - <<'PY'
+          import re, json, struct
+          html = open("index.html").read()
+          js = open("app.js").read()
+          ids = re.findall(r'\bid="([^"]+)"', html)
+          assert not [x for x in set(ids) if ids.count(x) > 1], "Duplicate HTML IDs"
+          id_set = set(ids)
+          missing = [x for x in sorted(set(re.findall(r'\$\("([^"]+)"\)', js))) if x not in id_set]
+          assert not missing, f"Missing HTML IDs: {missing}"
+          fns = re.findall(r'^(?:async\s+)?function\s+([a-zA-Z0-9_]+)\s*\(', js, re.M)
+          assert not [x for x in set(fns) if fns.count(x) > 1], "Duplicate functions"
+          for icon in json.load(open("manifest.json"))["icons"]:
+              with open(icon["src"].lstrip("./"), "rb") as f:
+                  w, h = struct.unpack(">II", f.read(24)[16:24])
+              assert icon["sizes"] == f"{w}x{h}", f"Icon mismatch: {icon['src']}"
+          print("Static checks passed.")
+          PY
+
+      - name: Unit tests
+        run: node --test tests/app.test.mjs

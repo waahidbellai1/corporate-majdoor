@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isDmParticipant(roomId) {
+      return isSignedIn() && roomId.matches('^dm_.*' + request.auth.uid + '.*$');
+    }
+
+    // User profiles
+    match /users/{uid} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isOwner(uid);
+    }
+
+    // Community posts
+    match /posts/{postId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 500;
+      allow update: if isSignedIn() && (
+        // Author may edit post text/tag/poll/media
+        resource.data.uid == request.auth.uid ||
+        // Non-authors may only toggle likes, reactions, or poll votes
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['likedBy', 'reactions', 'poll'])
+      );
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+      // Comments (threaded via optional parentId)
+      match /comments/{commentId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 300;
+        allow update: if isSignedIn() && (
+          resource.data.uid == request.auth.uid ||
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy'])
+        );
+        allow delete: if isSignedIn() && (
+          resource.data.uid == request.auth.uid ||
+          get(/databases/$(database)/documents/posts/$(postId)).data.uid == request.auth.uid
+        );
+      }
+    }
+
+    // Notifications (recipient reads/marks read; others can create)
+    match /notifications/{notifId} {
+      allow read, update, delete: if isSignedIn() && resource.data.to == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.to is string
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 200;
+    }
+
+    // Global lounge chat
+    match /chats/global/messages/{msgId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && (!('text' in request.resource.data) || request.resource.data.text.size() <= 500);
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /chats/global/typing/{uid} {
+      allow read: if isSignedIn();
+      allow write, delete: if isOwner(uid);
+    }
+
+    // Direct message rooms (roomId: dm_<uidA>_<uidB>)
+    match /chats/{roomId}/messages/{msgId} {
+      allow read: if isDmParticipant(roomId);
+      allow create: if isDmParticipant(roomId)
+        && request.resource.data.uid == request.auth.uid
+        && (!('text' in request.resource.data) || request.resource.data.text.size() <= 500);
+      allow update: if isDmParticipant(roomId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
+      allow delete: if isDmParticipant(roomId) && resource.data.uid == request.auth.uid;
+    }
+
+    match /chats/{roomId}/typing/{uid} {
+      allow read: if isDmParticipant(roomId);
+      allow write, delete: if isDmParticipant(roomId) && isOwner(uid);
+    }
+
+    // Daily office mood check-in
+    match /dailyMoods/{dateKey} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && request.resource.data.votes is map;
+    }
+
+    // Content moderation reports (create-only from client)
+    match /reports/{reportId} {
+      allow create: if isSignedIn()
+        && request.resource.data.reporterUid == request.auth.uid;
+      allow read, update, delete: if false;
+    }
+  }
+}

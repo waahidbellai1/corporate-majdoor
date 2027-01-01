@@ -1,0 +1,48 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Profile avatars & covers (images only, max 12 MB)
+    match /avatars/{uid} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(uid)
+        && request.resource.size <= 12 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if isOwner(uid);
+    }
+
+    match /covers/{uid} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(uid)
+        && request.resource.size <= 12 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if isOwner(uid);
+    }
+
+    // Post images & videos (max 25 MB)
+    match /posts/{uid}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(uid)
+        && request.resource.size <= 25 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*')
+          || request.resource.contentType.matches('video/.*'));
+      allow delete: if isOwner(uid);
+    }
+
+    // Voice notes for posts & chat (audio only, max 3 MB)
+    match /audio/{uid}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(uid)
+        && request.resource.size <= 3 * 1024 * 1024
+        && request.resource.contentType.matches('audio/.*');
+      allow delete: if isOwner(uid);
+    }
+  }
+}

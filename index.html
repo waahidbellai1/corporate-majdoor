@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="description" content="Corporate Majdoor — A clean community feed, polls, team chat, DMs, and profile space for sharing work updates, wins, and everyday office stories." />
+  <meta property="og:title" content="Corporate Majdoor" />
+  <meta property="og:description" content="Community feed, polls, team chat, DMs, daily office vibes, and corporate humor tools." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://corporate-majdoor.vercel.app/" />
+  <meta property="og:image" content="https://corporate-majdoor.vercel.app/icon-512.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Corporate Majdoor" />
+  <meta name="twitter:description" content="Community feed, polls, team chat, DMs, daily office vibes, and corporate humor tools." />
+  <meta name="twitter:image" content="https://corporate-majdoor.vercel.app/icon-512.png" />
   <meta name="theme-color" content="#fefefe" id="themeColorMeta" />
   <title>Corporate Majdoor</title>
   <link rel="manifest" href="manifest.json" />
@@ -201,13 +210,34 @@
       <div id="leaderboardList" class="leaderboard-list"></div>
     </section>
 
+    <!-- Daily Standup / Mood Check-in & Office Tools -->
+    <section id="dailyMoodCard" class="card mood-card" aria-label="Daily office vibe and quick tools" hidden>
+      <div class="mood-header">
+        <div>
+          <strong>Today’s Office Vibe</strong>
+          <span id="moodVoteTotal" class="mood-total"></span>
+        </div>
+        <div class="office-tools-row">
+          <button id="openMeetingCalcBtn" class="tool-mini-btn" type="button" title="Meeting cost calculator">₹ Meeting</button>
+          <button id="openJargonBtn" class="tool-mini-btn" type="button" title="Corporate translator & excuses">Excuses</button>
+          <button id="openMemeBtn" class="tool-mini-btn" type="button" title="Office card & meme maker">Card</button>
+          <button id="openShortcutsBtn" class="tool-mini-btn tool-mini-kbd" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+        </div>
+      </div>
+      <div id="dailyMoodGrid" class="mood-grid"></div>
+    </section>
+
     <!-- Post Composer -->
     <section id="postSection" class="card composer-card" aria-label="Create a post">
+      <div id="composerDropOverlay" class="composer-drop-overlay" hidden>Drop images here to attach</div>
       <div class="composer-top">
         <div class="avatar composer-avatar" id="composerAvatar">M</div>
         <div class="composer-input-wrap">
-          <textarea id="postInput" rows="2" maxlength="500" placeholder="What’s happening at work today? Try @mentions or #tags"></textarea>
-          <div class="composer-status-hint" id="composerStatusHint" hidden></div>
+          <textarea id="postInput" rows="2" maxlength="500" placeholder="What’s happening at work today? Paste screenshots, @mention, or #tag"></textarea>
+          <div class="composer-meta-hints">
+            <div class="composer-status-hint" id="composerStatusHint" hidden></div>
+            <div class="composer-draft-hint" id="draftStatusHint" hidden>Draft saved</div>
+          </div>
         </div>
       </div>
 
@@ -248,6 +278,15 @@
         <span id="postVideoName" class="media-filename"></span>
       </div>
 
+      <!-- Voice Note Preview -->
+      <div id="voicePreview" class="voice-preview" hidden>
+        <audio id="postAudioPreview" controls preload="metadata"></audio>
+        <span id="postAudioDuration" class="voice-duration"></span>
+        <button id="removeVoiceBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Remove voice note">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
       <div class="composer-footer">
         <div class="composer-tools">
           <label class="tool-chip" id="attachImageLabel" for="postImageInput" role="button" tabindex="0" aria-label="Attach photos">
@@ -262,9 +301,18 @@
           </label>
           <input id="postVideoInput" type="file" accept="video/*" hidden />
 
+          <button class="tool-chip" id="voiceRecordBtn" type="button" aria-pressed="false" title="Record up to 30s voice note">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y2="23" x2="16" y2="23"/></svg>
+            <span id="voiceRecordLabel">Voice</span>
+          </button>
+
           <button class="tool-chip" id="togglePollBtn" type="button" aria-expanded="false">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
             <span>Poll</span>
+          </button>
+
+          <button class="tool-chip tool-chip-icon" id="composerMemeBtn" type="button" aria-label="Office card generator" title="Office card / meme maker">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/></svg>
           </button>
 
           <button class="tool-chip tool-chip-icon" id="composerEmojiBtn" type="button" aria-label="Insert emoji" aria-expanded="false">
@@ -286,6 +334,11 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input id="feedSearchInput" type="search" placeholder="Search posts, #tags, or people…" aria-label="Search posts" />
         </div>
+        <select id="feedSortSelect" class="sort-select" aria-label="Sort posts">
+          <option value="latest">Latest</option>
+          <option value="liked">Most Liked</option>
+          <option value="discussed">Most Discussed</option>
+        </select>
         <button id="leaderboardChipBtn" class="btn btn-secondary btn-xs" type="button" hidden>Top Majdoors</button>
       </div>
 
@@ -305,6 +358,11 @@
         <button type="button" class="tag-filter-pill" data-tag-filter="Chai Break">Chai Break</button>
         <button type="button" class="tag-filter-pill" data-tag-filter="Meme">Meme</button>
         <button type="button" class="tag-filter-pill" data-tag-filter="Help">Help</button>
+      </div>
+
+      <div id="trendingTagsBar" class="trending-tags-bar" hidden>
+        <span class="trending-label">Trending:</span>
+        <div id="trendingTagsList" class="trending-tags-list"></div>
       </div>
 
       <div id="activeHashtagBanner" class="active-filter-banner" hidden>
@@ -360,6 +418,7 @@
         <h2 id="profileUsername">Username</h2>
         <p class="profile-meta" id="profileRole">Corporate Majdoor member</p>
         <div class="profile-status-pill" id="profileStatusPill" hidden></div>
+        <div class="profile-badges-row" id="profileBadgesRow" hidden></div>
         <p class="profile-bio" id="profileBio" hidden></p>
 
         <!-- Profile Completion Bar (owner only, hides at 100%) -->
@@ -378,7 +437,8 @@
           <div><strong id="profilePostCount">0</strong><span>Posts</span></div>
           <div><strong id="profileLikeCount">0</strong><span>Likes</span></div>
           <div><strong id="profileMediaCount">0</strong><span>Media</span></div>
-          <div><strong id="profileFollowingCount">0</strong><span>Following</span></div>
+          <button type="button" class="stat-btn" id="profileFollowingBtn"><strong id="profileFollowingCount">0</strong><span>Following</span></button>
+          <button type="button" class="stat-btn" id="profileFollowersBtn"><strong id="profileFollowersCount">0</strong><span>Followers</span></button>
         </div>
       </div>
 
@@ -442,11 +502,27 @@
     </div>
 
     <div id="dmDirectory" class="dm-directory" hidden></div>
+    <div id="chatOlderWrap" class="chat-older-wrap" hidden>
+      <button id="loadOlderChatBtn" class="btn btn-secondary btn-xs" type="button">Show earlier messages</button>
+    </div>
     <div id="chatList" class="chat-list" aria-live="polite"></div>
+    <div id="chatTypingIndicator" class="chat-typing-indicator" hidden></div>
+    <div id="chatReplyPreview" class="chat-reply-preview" hidden>
+      <div class="chat-reply-copy">
+        <strong id="chatReplyAuthor"></strong>
+        <span id="chatReplySnippet"></span>
+      </div>
+      <button id="cancelChatReplyBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Cancel reply">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
 
     <form id="chatForm" class="chat-compose">
       <button id="chatEmojiBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Insert emoji" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+      </button>
+      <button id="chatVoiceBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Record voice note" title="Record voice note">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
       </button>
       <input id="chatInput" type="text" placeholder="Write a message…" autocomplete="off" maxlength="500" />
       <button id="sendChatBtn" class="btn btn-primary btn-sm" type="submit" aria-label="Send message">
@@ -643,11 +719,154 @@
         </div>
         <div class="settings-row">
           <div>
+            <strong>Keyboard Shortcuts</strong>
+            <p>Navigate feed, search, compose, and chat faster (press ?)</p>
+          </div>
+          <button id="settingsShortcutsBtn" class="btn btn-secondary btn-sm" type="button">View</button>
+        </div>
+        <div class="settings-row">
+          <div>
+            <strong>Download My Data</strong>
+            <p>Export your profile and authored posts as JSON</p>
+          </div>
+          <button id="exportDataBtn" class="btn btn-secondary btn-sm" type="button">Export</button>
+        </div>
+        <div class="settings-row">
+          <div>
             <strong>Account</strong>
             <p id="settingsAccountEmail">Signed in</p>
           </div>
-          <button id="settingsLogoutBtn" class="btn btn-danger btn-sm" type="button">Logout</button>
+          <div class="settings-account-actions">
+            <button id="settingsLogoutBtn" class="btn btn-secondary btn-sm" type="button">Logout</button>
+            <button id="deleteAccountBtn" class="btn btn-danger btn-sm" type="button">Delete</button>
+          </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Meeting Cost Calculator Modal -->
+  <div id="meetingCalcModal" class="modal-backdrop" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="meetingCalcTitle">
+      <div class="modal-header">
+        <h3 id="meetingCalcTitle">Meeting Cost Calculator</h3>
+        <button id="closeMeetingCalcBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close calculator">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="calc-grid">
+          <div class="field">
+            <label for="calcAttendees">People</label>
+            <input id="calcAttendees" type="number" min="1" max="500" value="6" />
+          </div>
+          <div class="field">
+            <label for="calcRate">Avg ₹ / hour</label>
+            <input id="calcRate" type="number" min="50" max="50000" step="50" value="800" />
+          </div>
+          <div class="field">
+            <label for="calcMinutes">Minutes</label>
+            <input id="calcMinutes" type="number" min="5" max="480" step="5" value="45" />
+          </div>
+        </div>
+        <div class="calc-result-card">
+          <span class="calc-result-label">This “Quick Sync” cost</span>
+          <strong id="calcTotalValue">₹3,600</strong>
+          <p id="calcFunEquiv">That’s 180 cups of chai or 90 plates of samosa.</p>
+        </div>
+        <div class="modal-footer">
+          <button id="shareMeetingCalcBtn" class="btn btn-primary" type="button">Share to Feed</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Corporate Jargon / Excuse Generator Modal -->
+  <div id="jargonModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jargonModalTitle">
+      <div class="modal-header">
+        <h3 id="jargonModalTitle">Corporate Translator &amp; Excuses</h3>
+        <button id="closeJargonBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close translator">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="jargon-tabs" id="jargonTabs" role="tablist"></div>
+        <div id="jargonList" class="jargon-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Appraisal / Friday Meme Card Generator Modal -->
+  <div id="memeModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="memeModalTitle">
+      <div class="modal-header">
+        <h3 id="memeModalTitle">Office Card &amp; Meme Maker</h3>
+        <button id="closeMemeBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close meme maker">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="meme-templates" id="memeTemplatesBar"></div>
+        <div class="meme-canvas-wrap">
+          <canvas id="memeCanvas" width="900" height="560" aria-label="Generated office card preview"></canvas>
+        </div>
+        <div class="field">
+          <label for="memeTitleInput">Header</label>
+          <input id="memeTitleInput" type="text" maxlength="50" />
+        </div>
+        <div class="field">
+          <label for="memeBodyInput">Message</label>
+          <textarea id="memeBodyInput" rows="2" maxlength="220"></textarea>
+        </div>
+        <div class="field">
+          <label for="memeFooterInput">Footer</label>
+          <input id="memeFooterInput" type="text" maxlength="80" />
+        </div>
+        <div class="modal-footer">
+          <button id="downloadMemeBtn" class="btn btn-secondary" type="button">Download PNG</button>
+          <button id="attachMemeBtn" class="btn btn-primary" type="button">Attach to Post</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Followers / Following Directory Modal -->
+  <div id="connectionsModal" class="modal-backdrop" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="connectionsModalTitle">
+      <div class="modal-header">
+        <h3 id="connectionsModalTitle">Connections</h3>
+        <button id="closeConnectionsBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close connections">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="chat-mode-tabs" id="connectionsTabs" role="tablist">
+          <button type="button" class="chat-mode-tab active" data-conn-tab="following" role="tab" aria-selected="true">Following</button>
+          <button type="button" class="chat-mode-tab" data-conn-tab="followers" role="tab" aria-selected="false">Followers</button>
+        </div>
+        <div id="connectionsList" class="connections-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Cheatsheet Modal -->
+  <div id="shortcutsModal" class="modal-backdrop" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+      <div class="modal-header">
+        <h3 id="shortcutsModalTitle">Keyboard Shortcuts</h3>
+        <button id="closeShortcutsBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close shortcuts">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body shortcuts-list">
+        <div class="shortcut-row"><span>Next / Previous post</span><span><kbd>j</kbd> / <kbd>k</kbd></span></div>
+        <div class="shortcut-row"><span>Like focused post</span><span><kbd>l</kbd></span></div>
+        <div class="shortcut-row"><span>New post</span><span><kbd>n</kbd></span></div>
+        <div class="shortcut-row"><span>Search feed</span><span><kbd>/</kbd></span></div>
+        <div class="shortcut-row"><span>Toggle Team Chat</span><span><kbd>c</kbd></span></div>
+        <div class="shortcut-row"><span>Show shortcuts</span><span><kbd>?</kbd></span></div>
+        <div class="shortcut-row"><span>Close overlays</span><span><kbd>Esc</kbd></span></div>
       </div>
     </div>
   </div>

@@ -1,16 +1,15 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import {
-  getAuth,
+  auth,
+  db,
+  storage,
+  googleProvider,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
-  GoogleAuthProvider,
   signInWithPopup,
   onAuthStateChanged,
-  signOut
-} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import {
-  getFirestore,
+  signOut,
+  deleteUser,
   collection,
   addDoc,
   query,
@@ -27,89 +26,50 @@ import {
   arrayUnion,
   arrayRemove,
   where,
-  runTransaction
-} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-import {
-  getStorage,
+  runTransaction,
   ref,
   uploadBytes,
   getDownloadURL,
   deleteObject
-} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDv8-8o_pd9ZUxxazTbBH5xBb_olbuhyag",
-  authDomain: "corporate-majdoor.firebaseapp.com",
-  projectId: "corporate-majdoor",
-  storageBucket: "corporate-majdoor.appspot.com"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const storage = getStorage(app);
-const googleProvider = new GoogleAuthProvider();
+} from "./js/firebase.js";
+import {
+  DEFAULT_ROLE_LABEL,
+  POSTS_PAGE_SIZE,
+  CHAT_PAGE_LIMIT,
+  COMMENT_PAGE_LIMIT,
+  MAX_POST_IMAGES,
+  MAX_FAILED_URLS,
+  MAX_VOICE_SECONDS,
+  MAX_VOICE_BYTES,
+  REACTION_DEFS,
+  DAILY_MOOD_DEFS,
+  EMOJI_CATEGORIES,
+  FIXED_INDIAN_HOLIDAYS,
+  VARIABLE_INDIAN_HOLIDAYS,
+  ICONS
+} from "./js/config.js";
+import {
+  safeText,
+  safeUrl,
+  isValidEmail,
+  escapeRegex,
+  extractUrls,
+  findUserByHandle as findUserByHandleBase,
+  formatRichText as formatRichTextBase,
+  getPostImages as getPostImagesBase,
+  tsToMillis,
+  timeAgo,
+  fullDate,
+  todayDateKey,
+  computeBadges,
+  getTrendingHashtags,
+  computeMeetingCost,
+  buildSharePostUrl,
+  formatDurationSec
+} from "./js/utils.js";
+import { JARGON_CATEGORIES, MEME_TEMPLATES, drawMemeCard } from "./js/office-data.js";
 
 const $ = id => document.getElementById(id);
-
-/* =========================================================
-   Constants
-========================================================= */
-const DEFAULT_ROLE_LABEL = "Corporate Majdoor member";
-const POSTS_PAGE_SIZE = 15;
-const CHAT_PAGE_LIMIT = 80;
-const COMMENT_PAGE_LIMIT = 50;
-const MAX_POST_IMAGES = 6;
-const MAX_FAILED_URLS = 200;
-const REACTION_DEFS = [
-  { key: "relatable", emoji: "😂", label: "Relatable" },
-  { key: "chai", emoji: "☕", label: "Chai" },
-  { key: "clap", emoji: "👏", label: "Clap" },
-  { key: "rip", emoji: "💀", label: "RIP" }
-];
-const EMOJI_CATEGORIES = [
-  {
-    icon: "😀",
-    emojis: ["😀", "😂", "🤣", "😅", "😊", "😎", "🥲", "😭", "🤯", "😴", "🙄", "😬", "🫠", "🤝", "🫡", "🙌", "👏", "🔥", "💯", "✨", "🎉", "❤️", "💀", "👀", "🤦", "🤷", "🙏", "👍"]
-  },
-  {
-    icon: "💼",
-    emojis: ["💼", "💻", "🖥️", "📊", "📈", "📉", "📅", "⏰", "📧", "📞", "🗂️", "📝", "✅", "❌", "⚠️", "🚀", "☕", "🍵", "🍕", "🥪", "🏢", "🏠", "🎧", "🧠", "💡", "🐛", "🔧", "🎯"]
-  },
-  {
-    icon: "🎉",
-    emojis: ["🥳", "🎊", "🏆", "🥇", "⭐", "🌟", "💪", "⚡", "🫡", "🍻", "🍿", "🎮", "🌴", "✈️", "🛵", "🚇", "🌧️", "☀️", "🌙", "💤", "🫶", "🤞", "✌️", "🤙", "📣", "🔔", "💬", "📌"]
-  }
-];
-const FIXED_INDIAN_HOLIDAYS = [
-  { name: "Republic Day", month: 0, day: 26 },
-  { name: "Independence Day", month: 7, day: 15 },
-  { name: "Gandhi Jayanti", month: 9, day: 2 },
-  { name: "Christmas", month: 11, day: 25 }
-];
-const VARIABLE_INDIAN_HOLIDAYS = [
-  { name: "Holi", date: "2027-03-22" },
-  { name: "Diwali", date: "2027-10-29" },
-  { name: "Holi", date: "2028-03-11" },
-  { name: "Diwali", date: "2028-10-17" },
-  { name: "Holi", date: "2029-03-01" },
-  { name: "Diwali", date: "2029-11-05" },
-  { name: "Holi", date: "2030-03-20" },
-  { name: "Diwali", date: "2030-10-26" }
-];
-
-const ICONS = {
-  heart: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
-  comment: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
-  share: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
-  bookmark: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`,
-  edit: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`,
-  flag: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
-  trash: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`,
-  anon: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`,
-  inbox: `<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>`,
-  image: `<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`
-};
 
 /* =========================================================
    State
@@ -179,11 +139,102 @@ let unsubPosts = null;
 let unsubNotifs = null;
 let unsubChatGlobal = null;
 let unsubChatDm = null;
+let unsubDailyMood = null;
+let unsubChatTyping = null;
+
+let feedSortMode = "latest"; // "latest" | "liked" | "discussed"
+let kbFocusedPostId = null;
+let deepLinkPostId = new URLSearchParams(window.location.search).get("post") || "";
+let deepLinkHandled = false;
+
+let dailyMoodVotes = {};
+let selectedVoiceNote = null; // { blob, file, objectUrl, durationSec }
+let activeMediaRecorder = null;
+let recordingTimer = null;
+let recordingSeconds = 0;
+let recordingTarget = ""; // "post" | "chat"
+let chatLimitGlobal = CHAT_PAGE_LIMIT;
+let chatLimitDm = CHAT_PAGE_LIMIT;
+let hasMoreGlobalChat = false;
+let hasMoreDmChat = false;
+let activeChatReply = null; // { id, author, snippet }
+let activeConnectionsTab = "following";
+let activeJargonCategory = "email";
+let activeMemeTemplateKey = MEME_TEMPLATES[0].key;
+let lastTypingSentAt = 0;
+let typingClearTimer = null;
+
+const commentCountMap = new Map();
+const commentLimitMap = new Map();
+const commentHasMoreMap = new Map();
+const activeCommentReplyMap = new Map(); // postId -> { parentId, author }
+const pendingDeletes = new Map(); // key -> { timer, commit, cancel }
 
 /* =========================================================
    DOM Elements
 ========================================================= */
 const statusEl = $("status");
+const dailyMoodCard = $("dailyMoodCard");
+const dailyMoodGrid = $("dailyMoodGrid");
+const moodVoteTotal = $("moodVoteTotal");
+const openMeetingCalcBtn = $("openMeetingCalcBtn");
+const openJargonBtn = $("openJargonBtn");
+const openMemeBtn = $("openMemeBtn");
+const openShortcutsBtn = $("openShortcutsBtn");
+const composerDropOverlay = $("composerDropOverlay");
+const draftStatusHint = $("draftStatusHint");
+const voicePreview = $("voicePreview");
+const postAudioPreview = $("postAudioPreview");
+const postAudioDuration = $("postAudioDuration");
+const removeVoiceBtn = $("removeVoiceBtn");
+const voiceRecordBtn = $("voiceRecordBtn");
+const voiceRecordLabel = $("voiceRecordLabel");
+const composerMemeBtn = $("composerMemeBtn");
+const feedSortSelect = $("feedSortSelect");
+const trendingTagsBar = $("trendingTagsBar");
+const trendingTagsList = $("trendingTagsList");
+const profileBadgesRow = $("profileBadgesRow");
+const profileFollowingBtn = $("profileFollowingBtn");
+const profileFollowersBtn = $("profileFollowersBtn");
+const profileFollowersCount = $("profileFollowersCount");
+const chatOlderWrap = $("chatOlderWrap");
+const loadOlderChatBtn = $("loadOlderChatBtn");
+const chatTypingIndicator = $("chatTypingIndicator");
+const chatReplyPreview = $("chatReplyPreview");
+const chatReplyAuthor = $("chatReplyAuthor");
+const chatReplySnippet = $("chatReplySnippet");
+const cancelChatReplyBtn = $("cancelChatReplyBtn");
+const chatVoiceBtn = $("chatVoiceBtn");
+const settingsShortcutsBtn = $("settingsShortcutsBtn");
+const exportDataBtn = $("exportDataBtn");
+const deleteAccountBtn = $("deleteAccountBtn");
+const meetingCalcModal = $("meetingCalcModal");
+const closeMeetingCalcBtn = $("closeMeetingCalcBtn");
+const calcAttendees = $("calcAttendees");
+const calcRate = $("calcRate");
+const calcMinutes = $("calcMinutes");
+const calcTotalValue = $("calcTotalValue");
+const calcFunEquiv = $("calcFunEquiv");
+const shareMeetingCalcBtn = $("shareMeetingCalcBtn");
+const jargonModal = $("jargonModal");
+const closeJargonBtn = $("closeJargonBtn");
+const jargonTabs = $("jargonTabs");
+const jargonList = $("jargonList");
+const memeModal = $("memeModal");
+const closeMemeBtn = $("closeMemeBtn");
+const memeTemplatesBar = $("memeTemplatesBar");
+const memeCanvas = $("memeCanvas");
+const memeTitleInput = $("memeTitleInput");
+const memeBodyInput = $("memeBodyInput");
+const memeFooterInput = $("memeFooterInput");
+const downloadMemeBtn = $("downloadMemeBtn");
+const attachMemeBtn = $("attachMemeBtn");
+const connectionsModal = $("connectionsModal");
+const closeConnectionsBtn = $("closeConnectionsBtn");
+const connectionsTabs = $("connectionsTabs");
+const connectionsList = $("connectionsList");
+const shortcutsModal = $("shortcutsModal");
+const closeShortcutsBtn = $("closeShortcutsBtn");
 const themeColorMeta = $("themeColorMeta");
 const themeToggle = $("themeToggle");
 const sheetThemeToggle = $("sheetThemeToggle");
@@ -431,49 +482,8 @@ installAppBtn?.addEventListener("click", async () => {
 /* =========================================================
    Utility & Security Helpers
 ========================================================= */
-function safeText(text) {
-  return String(text ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function safeUrl(url) {
-  if (!url || typeof url !== "string") return "";
-  try {
-    const parsed = new URL(url.trim());
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-      return parsed.href;
-    }
-    return "";
-  } catch {
-    return "";
-  }
-}
-
-function isValidEmail(val) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val);
-}
-
 function getScrollBehavior() {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-}
-
-function extractUrls(text) {
-  const raw = String(text ?? "");
-  const urls = [];
-  const regex = /https?:\/\/[^\s<>"'`]+/g;
-  for (const m of raw.matchAll(regex)) {
-    let candidate = m[0];
-    while (candidate.length > 0 && /[.,;:!?)\]]$/.test(candidate)) {
-      candidate = candidate.slice(0, -1);
-    }
-    const valid = safeUrl(candidate);
-    if (valid && !urls.includes(valid)) urls.push(valid);
-  }
-  return urls;
 }
 
 function markFailedImageUrl(url) {
@@ -485,21 +495,12 @@ function markFailedImageUrl(url) {
   failedImageUrls.add(url);
 }
 
-function escapeRegex(str) {
-  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function findUserByHandle(handle) {
+  return findUserByHandleBase(handle, userProfileCache);
 }
 
-function findUserByHandle(handle) {
-  const lower = handle.toLowerCase();
-  let compactMatch = null;
-  for (const [uid, p] of userProfileCache.entries()) {
-    const uname = (p.username || "").toLowerCase();
-    if (uname === lower) return { uid, ...p };
-    if (!compactMatch && uname.replace(/\s+/g, "") === lower) {
-      compactMatch = { uid, ...p };
-    }
-  }
-  return compactMatch;
+function formatRichText(text) {
+  return formatRichTextBase(text, userProfileCache);
 }
 
 function extractMentionedUids(text) {
@@ -510,78 +511,6 @@ function extractMentionedUids(text) {
     if (found?.uid && found.uid !== currentUser?.uid) uids.add(found.uid);
   }
   return Array.from(uids);
-}
-
-function formatRichText(text) {
-  const raw = String(text ?? "");
-  const tokenRegex = /(https?:\/\/[^\s<>"'`]+)|(^|[^\w])(#([a-zA-Z0-9_]+))|(^|[^\w])(@([a-zA-Z0-9_.-]+))/g;
-  let result = "";
-  let lastIndex = 0;
-
-  for (const match of raw.matchAll(tokenRegex)) {
-    const start = match.index;
-    result += safeText(raw.slice(lastIndex, start));
-
-    if (match[1]) {
-      let candidate = match[1];
-      let trailing = "";
-      while (candidate.length > 0 && /[.,;:!?)\]]$/.test(candidate)) {
-        trailing = candidate.slice(-1) + trailing;
-        candidate = candidate.slice(0, -1);
-      }
-      const validated = safeUrl(candidate);
-      if (validated) {
-        result += `<a href="${safeText(validated)}" target="_blank" rel="noopener noreferrer">${safeText(candidate)}</a>`;
-      } else {
-        result += safeText(candidate);
-      }
-      result += safeText(trailing);
-    } else if (match[3]) {
-      const prefix = match[2] || "";
-      const tag = match[4];
-      result += `${safeText(prefix)}<button type="button" class="hashtag-link" data-hashtag="${safeText(tag.toLowerCase())}">#${safeText(tag)}</button>`;
-    } else if (match[6]) {
-      const prefix = match[5] || "";
-      const handle = match[7];
-      const found = findUserByHandle(handle);
-      if (found) {
-        result += `${safeText(prefix)}<button type="button" class="mention-link" data-mention-uid="${safeText(found.uid)}">@${safeText(handle)}</button>`;
-      } else {
-        result += `${safeText(prefix)}@${safeText(handle)}`;
-      }
-    }
-
-    lastIndex = start + match[0].length;
-  }
-
-  result += safeText(raw.slice(lastIndex));
-  return result;
-}
-
-function tsToMillis(ts) {
-  if (!ts) return 0;
-  if (typeof ts.toMillis === "function") return ts.toMillis();
-  if (ts instanceof Date) return ts.getTime();
-  if (typeof ts === "number" && Number.isFinite(ts)) return ts;
-  if (typeof ts.seconds === "number") return ts.seconds * 1000;
-  return 0;
-}
-
-function timeAgo(ts) {
-  const ms = tsToMillis(ts);
-  if (!ms) return "Just now";
-  const sec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
-  if (sec < 60) return "Just now";
-  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
-  if (sec < 86400) return `${Math.floor(sec / 3600)}h ago`;
-  if (sec < 604800) return `${Math.floor(sec / 86400)}d ago`;
-  return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
-function fullDate(ts) {
-  const ms = tsToMillis(ts);
-  if (!ms) return "Just now";
-  return new Date(ms).toLocaleString();
 }
 
 function formatJoined(ts) {
@@ -610,6 +539,7 @@ function mapAuthError(err) {
     "auth/popup-closed-by-user": "Sign-in window was closed before completing.",
     "auth/popup-blocked": "Popup was blocked by your browser. Please allow popups and try again.",
     "auth/account-exists-with-different-credential": "An account already exists with this email using a different sign-in method.",
+    "auth/requires-recent-login": "For security, please sign out and sign back in before deleting your account.",
     "auth/network-request-failed": "Network error. Check your connection and try again."
   };
   return map[code] || err?.message || "Something went wrong. Please try again.";
@@ -626,6 +556,68 @@ function showToast(message, type = "info", duration = 3200) {
     toast.classList.add("leaving");
     window.setTimeout(() => toast.remove(), 220);
   }, duration);
+}
+
+function scheduleSoftDelete({ key, message, onHide, onRestore, onCommit, delayMs = 5000 }) {
+  if (pendingDeletes.has(key)) return;
+  onHide?.();
+
+  let toast = null;
+  let settled = false;
+
+  const removeToast = () => {
+    if (!toast) return;
+    toast.classList.add("leaving");
+    window.setTimeout(() => toast?.remove(), 220);
+    toast = null;
+  };
+
+  const commit = async () => {
+    if (settled) return;
+    settled = true;
+    pendingDeletes.delete(key);
+    removeToast();
+    try {
+      await onCommit?.();
+    } catch (err) {
+      onRestore?.();
+      showToast(`Delete failed: ${err?.message || "Try again"}`, "error");
+    }
+  };
+
+  const cancel = () => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    pendingDeletes.delete(key);
+    removeToast();
+    onRestore?.();
+    showToast("Delete undone", "info", 2000);
+  };
+
+  const timer = window.setTimeout(commit, delayMs);
+  pendingDeletes.set(key, { timer, commit, cancel });
+
+  if (statusEl) {
+    toast = document.createElement("div");
+    toast.className = "toast info";
+    const span = document.createElement("span");
+    span.textContent = message;
+    const undoBtn = document.createElement("button");
+    undoBtn.type = "button";
+    undoBtn.className = "toast-undo-btn";
+    undoBtn.textContent = "Undo";
+    undoBtn.addEventListener("click", cancel);
+    toast.append(span, undoBtn);
+    statusEl.appendChild(toast);
+  }
+}
+
+function clearPendingDeletes() {
+  for (const [, entry] of pendingDeletes.entries()) {
+    clearTimeout(entry.timer);
+  }
+  pendingDeletes.clear();
 }
 
 /* =========================================================
@@ -704,6 +696,11 @@ function getFocusableElements(container) {
 function getActiveTrapContainer() {
   if (!lightbox.hidden) return lightbox;
   if (!confirmModal.hidden) return confirmModal;
+  if (shortcutsModal && !shortcutsModal.hidden) return shortcutsModal;
+  if (connectionsModal && !connectionsModal.hidden) return connectionsModal;
+  if (memeModal && !memeModal.hidden) return memeModal;
+  if (jargonModal && !jargonModal.hidden) return jargonModal;
+  if (meetingCalcModal && !meetingCalcModal.hidden) return meetingCalcModal;
   if (!editPostModal.hidden) return editPostModal;
   if (!reportModal.hidden) return reportModal;
   if (!editProfileModal.hidden) return editProfileModal;
@@ -1458,7 +1455,17 @@ function closeSheet(restore = true) {
 
 function closeModals(restore = true) {
   let closedAny = false;
-  [editProfileModal, editPostModal, reportModal, settingsModal].forEach(m => {
+  [
+    editProfileModal,
+    editPostModal,
+    reportModal,
+    settingsModal,
+    meetingCalcModal,
+    jargonModal,
+    memeModal,
+    connectionsModal,
+    shortcutsModal
+  ].forEach(m => {
     if (m && !m.hidden) {
       m.hidden = true;
       closedAny = true;
@@ -1509,6 +1516,7 @@ function showFeedView() {
   clearProfileCommentListeners();
   clearSavedCommentListeners();
   updateWeekendMeter();
+  renderDailyMoodBar();
   renderFeed();
   setActiveNav("feed");
 }
@@ -1528,6 +1536,7 @@ function openProfile(uid, initialTab = "posts") {
   feedLoadMoreWrap.hidden = true;
   weekendMeter.hidden = true;
   leaderboardCard.hidden = true;
+  if (dailyMoodCard) dailyMoodCard.hidden = true;
   leaderboardToggleBtn?.setAttribute("aria-expanded", "false");
   if (leaderboardChipBtn) leaderboardChipBtn.hidden = true;
   profilePage.style.display = "block";
@@ -1771,25 +1780,59 @@ document.addEventListener("keydown", e => {
     if (!mentionPopup.hidden) return closeMentionPopup();
     if (!lightbox.hidden) return closeLightbox();
     if (!confirmModal.hidden) return closeConfirm(false);
-    if (!editPostModal.hidden) {
-      editPostModal.hidden = true;
-      return restoreFocus();
-    }
-    if (!reportModal.hidden) {
-      reportModal.hidden = true;
-      return restoreFocus();
-    }
-    if (!editProfileModal.hidden) {
-      editProfileModal.hidden = true;
-      return restoreFocus();
-    }
-    if (!settingsModal.hidden) {
-      settingsModal.hidden = true;
-      return restoreFocus();
+    const modals = [
+      editPostModal,
+      reportModal,
+      editProfileModal,
+      settingsModal,
+      meetingCalcModal,
+      jargonModal,
+      memeModal,
+      connectionsModal,
+      shortcutsModal
+    ];
+    for (const m of modals) {
+      if (m && !m.hidden) {
+        m.hidden = true;
+        return restoreFocus();
+      }
     }
     if (profileSheet?.classList.contains("open")) return closeSheet();
     if (chatPanel?.classList.contains("open")) return toggleChat(false);
     closePopovers(true);
+    return;
+  }
+
+  // Feed & app keyboard shortcuts (only when signed in, no modal open, not typing)
+  if (!currentUser || e.ctrlKey || e.metaKey || e.altKey || getActiveTrapContainer()) return;
+  const tag = (document.activeElement?.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select" || document.activeElement?.isContentEditable) {
+    return;
+  }
+
+  if (e.key === "?") {
+    e.preventDefault();
+    openShortcutsModal();
+  } else if (e.key === "/") {
+    e.preventDefault();
+    showFeedView();
+    feedSearchInput?.focus();
+  } else if (e.key === "n") {
+    e.preventDefault();
+    showFeedView();
+    postInput?.focus();
+  } else if (e.key === "c") {
+    e.preventDefault();
+    toggleChat();
+  } else if (e.key === "j" && profilePage.style.display !== "block") {
+    e.preventDefault();
+    moveKbFocus(1);
+  } else if (e.key === "k" && profilePage.style.display !== "block") {
+    e.preventDefault();
+    moveKbFocus(-1);
+  } else if (e.key === "l" && kbFocusedPostId && profilePage.style.display !== "block") {
+    const focusedCard = feed.querySelector(`[data-post-id="${CSS.escape(kbFocusedPostId)}"]`);
+    focusedCard?.querySelector(".likeBtn")?.click();
   }
 });
 
@@ -1805,6 +1848,7 @@ function normalizeProfile(uid, data = {}, includePrivate = false) {
     role: data.role || "",
     bio: data.bio || "",
     statusText: data.statusText || "",
+    pinnedPostId: data.pinnedPostId || "",
     createdAt: data.createdAt || null
   };
   if (includePrivate || uid === currentUser?.uid) {
@@ -2156,6 +2200,7 @@ function updateComposerState() {
     postInput.value.trim().length > 0 ||
     selectedImages.length > 0 ||
     Boolean(selectedVideo) ||
+    Boolean(selectedVoiceNote) ||
     Boolean(pollVal && !pollVal.error);
 
   postBtn.disabled = isPosting || !hasContent;
@@ -2308,19 +2353,22 @@ postBtn?.addEventListener("click", async () => {
     showToast("Enter a poll question and at least 2 options.", "error");
     return;
   }
-  if (!text && !selectedImages.length && !selectedVideo && !pollPayload) return;
+  if (!text && !selectedImages.length && !selectedVideo && !selectedVoiceNote && !pollPayload) return;
 
   const uid = currentUser.uid;
   const token = authStateToken;
   const imagesToUpload = [...selectedImages];
   const videoToUpload = selectedVideo;
+  const voiceToUpload = selectedVoiceNote;
 
   setComposerBusy(true);
-  postBtn.textContent = imagesToUpload.length || videoToUpload ? "Uploading…" : "Posting…";
+  postBtn.textContent = imagesToUpload.length || videoToUpload || voiceToUpload ? "Uploading…" : "Posting…";
 
   const uploadedRefs = [];
   try {
     let videoURL = "";
+    let audioURL = "";
+    let audioDuration = 0;
     const imageURLs = [];
 
     if (imagesToUpload.length) {
@@ -2344,6 +2392,18 @@ postBtn?.addEventListener("click", async () => {
       videoURL = await getDownloadURL(fileRef);
     }
 
+    if (voiceToUpload) {
+      if (token !== authStateToken || currentUser?.uid !== uid) {
+        throw new Error("Session changed while uploading.");
+      }
+      const safeVoiceName = voiceToUpload.file.name.replace(/[^\w.\-]/g, "_");
+      const audioRef = ref(storage, `audio/${uid}/${Date.now()}-${safeVoiceName}`);
+      await uploadBytes(audioRef, voiceToUpload.blob);
+      uploadedRefs.push(audioRef);
+      audioURL = await getDownloadURL(audioRef);
+      audioDuration = voiceToUpload.durationSec || 0;
+    }
+
     if (token !== authStateToken || currentUser?.uid !== uid) {
       throw new Error("Session changed before publishing.");
     }
@@ -2357,6 +2417,8 @@ postBtn?.addEventListener("click", async () => {
       imageURL: imageURLs[0] || "",
       imageURLs,
       videoURL,
+      audioURL,
+      audioDuration,
       tag: selectedComposerTag || "",
       isAnonymous: isAnonymousPost,
       poll: pollPayload || null
@@ -2376,9 +2438,11 @@ postBtn?.addEventListener("click", async () => {
     isAnonymousPost = false;
     anonToggleBtn?.classList.remove("active");
     anonToggleBtn?.setAttribute("aria-pressed", "false");
-    postInput.placeholder = "What’s happening at work today? Try @mentions or #tags";
+    postInput.placeholder = "What’s happening at work today? Paste screenshots, @mention, or #tag";
     resetPollBuilder();
     clearMediaSelection();
+    clearVoiceNote();
+    clearComposerDraft();
     closeMentionPopup();
     closeEmojiPicker();
     showToast("Post published!", "success");
@@ -2645,11 +2709,7 @@ function clearSavedCommentListeners() {
 }
 
 function getPostImages(post) {
-  if (Array.isArray(post.imageURLs) && post.imageURLs.length) {
-    return post.imageURLs.map(safeUrl).filter(u => u && !failedImageUrls.has(u));
-  }
-  const single = safeUrl(post.imageURL);
-  return single && !failedImageUrls.has(single) ? [single] : [];
+  return getPostImagesBase(post, failedImageUrls);
 }
 
 function renderSkeletons() {
@@ -2680,10 +2740,11 @@ function getFilteredPosts() {
     ? new RegExp(`(^|[^\\w])#${escapeRegex(activeHashtagFilter)}(?![\\w])`, "i")
     : null;
 
-  return allPosts.filter(post => {
+  const filtered = allPosts.filter(post => {
+    if (pendingDeletes.has(`post:${post.id}`)) return false;
     if (blocked.has(post.uid)) return false;
     if (activeFilter === "following" && (post.isAnonymous || !following.has(post.uid))) return false;
-    if (activeFilter === "media" && !getPostImages(post).length && !post.videoURL) return false;
+    if (activeFilter === "media" && !getPostImages(post).length && !post.videoURL && !post.audioURL) return false;
     if (activeFilter === "saved" && !bookmarks.has(post.id)) return false;
     if (activeFilter === "mine" && post.uid !== currentUser?.uid) return false;
     if (activeTagFilter && post.tag !== activeTagFilter) return false;
@@ -2696,6 +2757,19 @@ function getFilteredPosts() {
     const text = (post.text || "").toLowerCase();
     const tag = (post.tag || "").toLowerCase();
     return text.includes(q) || author.includes(q) || tag.includes(q);
+  });
+
+  return filtered.sort((a, b) => {
+    if (a.isPinned && !b.isPinned) return -1;
+    if (b.isPinned && !a.isPinned) return 1;
+    if (feedSortMode === "liked") {
+      const diff = (b.likedBy?.length || 0) - (a.likedBy?.length || 0);
+      if (diff !== 0) return diff;
+    } else if (feedSortMode === "discussed") {
+      const diff = (commentCountMap.get(b.id) || 0) - (commentCountMap.get(a.id) || 0);
+      if (diff !== 0) return diff;
+    }
+    return tsToMillis(b.createdAt) - tsToMillis(a.createdAt);
   });
 }
 
@@ -2929,6 +3003,21 @@ function updatePostCard(card, post) {
   const liked = likedBy.includes(currentUser?.uid);
   const bookmarked = getBookmarksSet().has(post.id);
   const ms = tsToMillis(post.createdAt);
+  const isPinnedOnProfile = Boolean(currentProfile?.pinnedPostId && currentProfile.pinnedPostId === post.id);
+  const showPinned = Boolean(post.isPinned || isPinnedOnProfile);
+  card.classList.toggle("is-pinned", showPinned);
+  const existingPinBanner = card.querySelector(".pinned-banner");
+  if (showPinned && !existingPinBanner) {
+    card.insertAdjacentHTML("afterbegin", `<div class="pinned-banner">${ICONS.pin}<span>Pinned post</span></div>`);
+  } else if (!showPinned && existingPinBanner) {
+    existingPinBanner.remove();
+  }
+  const pinBtn = card.querySelector(".pin-post-btn");
+  if (pinBtn) {
+    const label = isPinnedOnProfile ? "Unpin post" : "Pin to profile";
+    pinBtn.setAttribute("aria-label", label);
+    pinBtn.title = label;
+  }
 
   const usernameEl = card.querySelector(".post-username");
   if (usernameEl) {
@@ -3064,16 +3153,39 @@ function attachPostComments(post, card, listenerMap) {
 
   const commentList = card.querySelector(".comment-list");
   const commentCount = card.querySelector(".commentCount");
+  const moreWrap = card.querySelector(".comments-load-more");
+  const moreBtn = card.querySelector(".load-older-comments-btn");
+  const limitVal = commentLimitMap.get(post.id) || COMMENT_PAGE_LIMIT;
+
+  if (moreBtn && !moreBtn.dataset.bound) {
+    moreBtn.dataset.bound = "1";
+    moreBtn.addEventListener("click", () => {
+      const next = (commentLimitMap.get(post.id) || COMMENT_PAGE_LIMIT) + COMMENT_PAGE_LIMIT;
+      commentLimitMap.set(post.id, next);
+      const prevUnsub = listenerMap.get(post.id);
+      if (prevUnsub) {
+        prevUnsub();
+        listenerMap.delete(post.id);
+      }
+      attachPostComments(post, card, listenerMap);
+    });
+  }
 
   const unsubComments = onSnapshot(
-    query(collection(db, "posts", post.id, "comments"), orderBy("createdAt", "desc"), limit(COMMENT_PAGE_LIMIT)),
+    query(collection(db, "posts", post.id, "comments"), orderBy("createdAt", "desc"), limit(limitVal + 1)),
     commentSnap => {
       if (!card.isConnected) return;
       const blocked = getBlockedSet();
+      const hasMore = commentSnap.docs.length > limitVal;
+      commentHasMoreMap.set(post.id, hasMore);
+      if (moreWrap) moreWrap.hidden = !hasMore;
+
       const sortedDocs = [...commentSnap.docs]
-        .filter(d => !blocked.has(d.data().uid))
+        .slice(0, limitVal)
+        .filter(d => !blocked.has(d.data().uid) && !pendingDeletes.has(`comment:${post.id}:${d.id}`))
         .sort((a, b) => tsToMillis(a.data().createdAt) - tsToMillis(b.data().createdAt));
 
+      commentCountMap.set(post.id, sortedDocs.length);
       commentCount.textContent = sortedDocs.length ? String(sortedDocs.length) : "";
 
       // Don't blow away an active inline comment edit form
@@ -3081,17 +3193,39 @@ function attachPostComments(post, card, listenerMap) {
         return;
       }
 
+      // Arrange into top-level + one-level replies
+      const topLevel = [];
+      const repliesByParent = new Map();
+      const docIds = new Set(sortedDocs.map(d => d.id));
+      sortedDocs.forEach(cDoc => {
+        const parentId = cDoc.data().parentId;
+        if (parentId && docIds.has(parentId)) {
+          if (!repliesByParent.has(parentId)) repliesByParent.set(parentId, []);
+          repliesByParent.get(parentId).push(cDoc);
+        } else {
+          topLevel.push(cDoc);
+        }
+      });
+
+      const ordered = [];
+      topLevel.forEach(cDoc => {
+        ordered.push({ cDoc, isReply: false });
+        (repliesByParent.get(cDoc.id) || []).forEach(rDoc => ordered.push({ cDoc: rDoc, isReply: true }));
+      });
+
       commentList.innerHTML = "";
 
-      sortedDocs.forEach(cDoc => {
+      ordered.forEach(({ cDoc, isReply }) => {
         const cd = cDoc.data();
         const isCommentOwner = cd.uid === currentUser?.uid;
         const canDelete = isCommentOwner || post.uid === currentUser?.uid;
         const cProfile = userProfileCache.get(cd.uid) || { username: "User", photoURL: "" };
         const cms = tsToMillis(cd.createdAt);
+        const likedBy = Array.isArray(cd.likedBy) ? cd.likedBy : [];
+        const liked = currentUser ? likedBy.includes(currentUser.uid) : false;
 
         const row = document.createElement("div");
-        row.className = "comment-item";
+        row.className = `comment-item ${isReply ? "is-reply" : ""}`;
         row.dataset.commentUid = cd.uid || "";
         row.innerHTML = `
           <div class="avatar comment-avatar"></div>
@@ -3109,6 +3243,14 @@ function attachPostComments(post, card, listenerMap) {
               </div>
             </div>
             <div class="comment-text">${formatRichText(cd.text || "")}</div>
+            <div class="comment-footer-row">
+              <button type="button" class="comment-mini-btn like-comment-btn ${liked ? "liked" : ""}" aria-pressed="${liked}">
+                ${ICONS.heart}<span>${likedBy.length || ""}</span>
+              </button>
+              <button type="button" class="comment-mini-btn reply-comment-btn">
+                ${ICONS.reply}<span>Reply</span>
+              </button>
+            </div>
           </div>
         `;
 
@@ -3123,6 +3265,31 @@ function attachPostComments(post, card, listenerMap) {
             setAvatarElement(cAvatarEl, p);
           });
         }
+
+        row.querySelector(".like-comment-btn")?.addEventListener("click", async () => {
+          if (!currentUser) return;
+          try {
+            await updateDoc(doc(db, "posts", post.id, "comments", cDoc.id), {
+              likedBy: liked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
+            });
+          } catch (err) {
+            showToast(`Couldn't update comment like: ${err?.message || "Try again"}`, "error");
+          }
+        });
+
+        row.querySelector(".reply-comment-btn")?.addEventListener("click", () => {
+          const parentId = cd.parentId && docIds.has(cd.parentId) ? cd.parentId : cDoc.id;
+          const authorName = userProfileCache.get(cd.uid)?.username || "User";
+          activeCommentReplyMap.set(post.id, { parentId, author: authorName });
+          const indicator = card.querySelector(".comment-reply-indicator");
+          const label = card.querySelector(".comment-reply-label");
+          if (indicator && label) {
+            label.textContent = `Replying to ${authorName}`;
+            indicator.hidden = false;
+          }
+          const input = card.querySelector(".comment-input");
+          input?.focus();
+        });
 
         row.querySelector(".edit-comment")?.addEventListener("click", () => {
           const textEl = row.querySelector(".comment-text");
@@ -3155,14 +3322,20 @@ function attachPostComments(post, card, listenerMap) {
           });
         });
 
-        row.querySelector(".remove-comment")?.addEventListener("click", async () => {
-          const ok = await askConfirm("Delete this comment?", "Delete comment?", "Delete");
-          if (!ok) return;
-          try {
-            await deleteDoc(doc(db, "posts", post.id, "comments", cDoc.id));
-          } catch (err) {
-            showToast(`Couldn't delete comment: ${err?.message || "Try again"}`, "error");
-          }
+        row.querySelector(".remove-comment")?.addEventListener("click", () => {
+          scheduleSoftDelete({
+            key: `comment:${post.id}:${cDoc.id}`,
+            message: "Comment deleted",
+            onHide: () => {
+              row.hidden = true;
+            },
+            onRestore: () => {
+              row.hidden = false;
+            },
+            onCommit: async () => {
+              await deleteDoc(doc(db, "posts", post.id, "comments", cDoc.id));
+            }
+          });
         });
 
         row.querySelector(".report-comment")?.addEventListener("click", () => {
@@ -3182,12 +3355,16 @@ function buildPostCard(post) {
   const isOwner = post.uid === currentUser?.uid;
   const isAnon = Boolean(post.isAnonymous);
   const ms = tsToMillis(post.createdAt);
+  const isPinnedOnProfile = Boolean(currentProfile?.pinnedPostId && currentProfile.pinnedPostId === post.id);
+  const showPinnedBanner = Boolean(post.isPinned || isPinnedOnProfile);
+  const audioSrc = safeUrl(post.audioURL);
 
   const card = document.createElement("article");
-  card.className = "post";
+  card.className = `post ${showPinnedBanner ? "is-pinned" : ""}`;
   card.dataset.postId = post.id;
 
   card.innerHTML = `
+    ${showPinnedBanner ? `<div class="pinned-banner">${ICONS.pin}<span>Pinned post</span></div>` : ""}
     <div class="post-header">
       <button class="post-header-left ${isAnon ? "is-anon" : ""}" type="button" ${isAnon ? "disabled" : ""}>
         <div class="avatar post-avatar ${isAnon ? "anon-avatar" : ""}">${isAnon ? ICONS.anon : ""}</div>
@@ -3203,6 +3380,7 @@ function buildPostCard(post) {
         </div>
       </button>
       <div class="post-header-actions">
+        ${isOwner && !isAnon ? `<button class="post-icon-action pin-post-btn" type="button" aria-label="${isPinnedOnProfile ? "Unpin post" : "Pin to profile"}" title="${isPinnedOnProfile ? "Unpin from profile" : "Pin to profile"}">${ICONS.pin}</button>` : ""}
         ${isOwner ? `<button class="post-icon-action edit-post-btn" type="button" aria-label="Edit post" title="Edit post">${ICONS.edit}</button>` : ""}
         ${isOwner ? `<button class="post-icon-action danger delete-post" type="button" aria-label="Delete post" title="Delete post">${ICONS.trash}</button>` : ""}
         ${!isOwner ? `<button class="post-icon-action report-post-btn" type="button" aria-label="Report post" title="Report post">${ICONS.flag}</button>` : ""}
@@ -3224,7 +3402,7 @@ function buildPostCard(post) {
       <button class="action-btn bookmarkBtn" type="button" aria-label="Save post" aria-pressed="false">
         ${ICONS.bookmark}
       </button>
-      <button class="action-btn shareBtn" type="button" aria-label="Copy post text">
+      <button class="action-btn shareBtn" type="button" aria-label="Copy share link">
         ${ICONS.share}
       </button>
     </div>
@@ -3236,7 +3414,14 @@ function buildPostCard(post) {
     </div>
 
     <div class="comments">
+      <div class="comments-load-more" hidden>
+        <button type="button" class="btn btn-secondary btn-xs load-older-comments-btn">Show earlier comments</button>
+      </div>
       <div class="comment-list"></div>
+      <div class="comment-reply-indicator" hidden>
+        <span class="comment-reply-label"></span>
+        <button type="button" class="chat-action-mini cancel-comment-reply-btn" aria-label="Cancel reply">✕</button>
+      </div>
       <form class="comment-box">
         <input class="comment-input" type="text" placeholder="Write a comment…" maxlength="300" />
         <button class="send-comment" type="submit">Post</button>
@@ -3248,6 +3433,17 @@ function buildPostCard(post) {
 
   const mediaEl = createPostMediaElement(post);
   if (mediaEl) card.insertBefore(mediaEl, actionsEl);
+
+  if (audioSrc) {
+    const audioWrap = document.createElement("div");
+    audioWrap.className = "post-audio-wrap";
+    const audioEl = document.createElement("audio");
+    audioEl.controls = true;
+    audioEl.preload = "metadata";
+    audioEl.src = audioSrc;
+    audioWrap.appendChild(audioEl);
+    card.insertBefore(audioWrap, actionsEl);
+  }
 
   updatePostCard(card, post);
 
@@ -3272,37 +3468,66 @@ function buildPostCard(post) {
     card.querySelector(".post-header-left")?.addEventListener("click", () => openProfile(post.uid));
   }
 
-  // Edit / Delete / Report
+  // Pin / Unpin to profile
+  card.querySelector(".pin-post-btn")?.addEventListener("click", async () => {
+    if (!currentUser || !isOwner) return;
+    const currentlyPinned = currentProfile?.pinnedPostId === post.id;
+    const nextPinned = currentlyPinned ? "" : post.id;
+    try {
+      await setDoc(doc(db, "users", currentUser.uid), { pinnedPostId: nextPinned }, { merge: true });
+      const merged = { ...(currentProfile || normalizeProfile(currentUser.uid)), pinnedPostId: nextPinned };
+      cacheProfile(currentUser.uid, merged);
+      currentProfile = merged;
+      if (viewedProfileUid === currentUser.uid) renderProfileTabs(currentUser.uid);
+      renderFeed();
+      showToast(nextPinned ? "Post pinned to your profile!" : "Post unpinned", "success", 2000);
+    } catch (err) {
+      showToast(`Couldn't pin post: ${err?.message || "Try again"}`, "error");
+    }
+  });
+
+  // Edit / Soft-Delete with Undo / Report
   card.querySelector(".edit-post-btn")?.addEventListener("click", () => {
     const live = allPosts.find(p => p.id === post.id) || post;
     openEditPostModal(live);
   });
 
-  card.querySelector(".delete-post")?.addEventListener("click", async () => {
-    const confirmed = await askConfirm("This post and its comments will be permanently deleted.", "Delete post?", "Delete");
-    if (!confirmed) return;
+  card.querySelector(".delete-post")?.addEventListener("click", () => {
     const live = allPosts.find(p => p.id === post.id) || post;
-    try {
-      try {
-        const cSnap = await getDocs(collection(db, "posts", post.id, "comments"));
-        await Promise.all(cSnap.docs.map(cd => deleteDoc(cd.ref).catch(() => {})));
-      } catch {}
-      try {
-        const nSnap = await getDocs(query(collection(db, "notifications"), where("postId", "==", post.id)));
-        await Promise.all(nSnap.docs.map(nd => deleteDoc(nd.ref).catch(() => {})));
-      } catch {}
-      await deleteDoc(doc(db, "posts", post.id));
-
-      const urls = [...getPostImages(live), live.videoURL].filter(Boolean);
-      urls.forEach(url => {
+    scheduleSoftDelete({
+      key: `post:${post.id}`,
+      message: "Post deleted",
+      onHide: () => {
+        renderFeed();
+        if (viewedProfileUid && profilePage.style.display === "block") {
+          renderProfileTabs(viewedProfileUid);
+        }
+      },
+      onRestore: () => {
+        renderFeed();
+        if (viewedProfileUid && profilePage.style.display === "block") {
+          renderProfileTabs(viewedProfileUid);
+        }
+      },
+      onCommit: async () => {
         try {
-          deleteObject(ref(storage, url)).catch(() => {});
+          const cSnap = await getDocs(collection(db, "posts", post.id, "comments"));
+          await Promise.all(cSnap.docs.map(cd => deleteDoc(cd.ref).catch(() => {})));
         } catch {}
-      });
-      showToast("Post deleted", "info");
-    } catch (err) {
-      showToast(`Failed to delete post: ${err?.message || "Try again"}`, "error");
-    }
+        try {
+          const nSnap = await getDocs(query(collection(db, "notifications"), where("postId", "==", post.id)));
+          await Promise.all(nSnap.docs.map(nd => deleteDoc(nd.ref).catch(() => {})));
+        } catch {}
+        await deleteDoc(doc(db, "posts", post.id));
+
+        const urls = [...getPostImages(live), live.videoURL, live.audioURL].filter(Boolean);
+        urls.forEach(url => {
+          try {
+            deleteObject(ref(storage, url)).catch(() => {});
+          } catch {}
+        });
+      }
+    });
   });
 
   card.querySelector(".report-post-btn")?.addEventListener("click", () => {
@@ -3338,28 +3563,36 @@ function buildPostCard(post) {
     pill.addEventListener("click", () => toggleReaction(post.id, pill.dataset.reaction));
   });
 
-  // Bookmark & Share
+  // Bookmark & Share deep-link
   card.querySelector(".bookmarkBtn")?.addEventListener("click", () => toggleBookmark(post.id));
   card.querySelector(".shareBtn")?.addEventListener("click", async () => {
     const live = allPosts.find(p => p.id === post.id) || post;
+    const shareUrl = buildSharePostUrl(window.location.href, post.id);
     const liveAuthor = live.isAnonymous
       ? "Anonymous Majdoor"
       : userProfileCache.get(live.uid)?.username || card.querySelector(".post-username")?.textContent || "User";
-    const mediaUrls = [...getPostImages(live), safeUrl(live.videoURL)].filter(Boolean).join(" ");
-    const shareText = `${liveAuthor}: ${live.text || mediaUrls || ""}`.trim();
+    const snippet = (live.text || "").slice(0, 120);
+    const shareText = shareUrl ? `${liveAuthor}: ${snippet ? `"${snippet}" ` : ""}${shareUrl}` : `${liveAuthor}: ${snippet}`.trim();
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareText);
-        showToast("Copied post to clipboard", "success", 2000);
+        showToast("Share link copied!", "success", 2000);
       } else {
         showToast("Clipboard not available", "info");
       }
     } catch {
-      showToast("Could not copy text", "error");
+      showToast("Could not copy link", "error");
     }
   });
 
-  // Comment submit (with @mention notifications)
+  // Cancel comment reply
+  card.querySelector(".cancel-comment-reply-btn")?.addEventListener("click", () => {
+    activeCommentReplyMap.delete(post.id);
+    const indicator = card.querySelector(".comment-reply-indicator");
+    if (indicator) indicator.hidden = true;
+  });
+
+  // Comment submit (with @mention & reply notifications)
   const commentForm = card.querySelector(".comment-box");
   const commentInput = card.querySelector(".comment-input");
   commentInput?.addEventListener("input", () => handleMentionInput(commentInput));
@@ -3371,15 +3604,21 @@ function buildPostCard(post) {
     const text = commentInput.value.trim();
     if (!text || !currentUser) return;
 
+    const replyCtx = activeCommentReplyMap.get(post.id) || null;
     const btn = commentForm.querySelector(".send-comment");
     btn.disabled = true;
     try {
       await addDoc(collection(db, "posts", post.id, "comments"), {
         text,
         uid: currentUser.uid,
+        parentId: replyCtx?.parentId || null,
+        likedBy: [],
         createdAt: serverTimestamp()
       });
       commentInput.value = "";
+      activeCommentReplyMap.delete(post.id);
+      const indicator = card.querySelector(".comment-reply-indicator");
+      if (indicator) indicator.hidden = true;
       closeMentionPopup();
       const actor = currentProfile?.username || "Someone";
       tryCreateNotification(post.uid, `${actor} commented: "${text.slice(0, 60)}"`, post.id);
@@ -3457,6 +3696,7 @@ function renderFeed() {
     return;
   }
 
+  renderTrendingHashtags();
   const allFiltered = getFilteredPosts();
   const paginated = allFiltered.slice(0, feedLimit);
   const isFiltered =
@@ -3516,6 +3756,7 @@ function listenToPosts({ keepExisting = false } = {}) {
         .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
       feedLoaded = true;
       renderFeed();
+      resolveDeepLinkPost();
       if (!leaderboardCard.hidden) renderLeaderboard();
       if (viewedProfileUid && profilePage.style.display === "block") {
         renderProfileTabs(viewedProfileUid);
@@ -3619,6 +3860,22 @@ async function renderProfileView(uid) {
   aboutBio.textContent = profile.bio || "No bio added yet.";
   aboutJoined.textContent = formatJoined(profile.createdAt);
   profileFollowingCount.textContent = String((profile.following || []).length);
+  if (profileFollowersCount) {
+    const followersCount = [...userProfileCache.values()].filter(
+      u => Array.isArray(u.following) && u.following.includes(uid)
+    ).length;
+    profileFollowersCount.textContent = String(followersCount);
+  }
+  if (!directoryUsersLoaded && currentUser) {
+    loadUsersDirectory().then(loaded => {
+      if (loaded && viewedProfileUid === uid && profileFollowersCount) {
+        const count = [...userProfileCache.values()].filter(
+          u => Array.isArray(u.following) && u.following.includes(uid)
+        ).length;
+        profileFollowersCount.textContent = String(count);
+      }
+    });
+  }
 
   const clearAvatar = () => {
     delete profileAvatar.dataset.pendingBg;
@@ -3682,7 +3939,32 @@ blockUserBtn?.addEventListener("click", () => {
 
 function renderProfileTabs(uid) {
   const isOwner = uid === currentUser?.uid;
-  const userPosts = allPosts.filter(p => p.uid === uid && (isOwner || !p.isAnonymous));
+  const targetProfile = userProfileCache.get(uid);
+  const pinnedId = targetProfile?.pinnedPostId || "";
+  const userPosts = allPosts
+    .filter(p => p.uid === uid && (isOwner || !p.isAnonymous) && !pendingDeletes.has(`post:${p.id}`))
+    .sort((a, b) => {
+      if (a.id === pinnedId && b.id !== pinnedId) return -1;
+      if (b.id === pinnedId && a.id !== pinnedId) return 1;
+      return tsToMillis(b.createdAt) - tsToMillis(a.createdAt);
+    });
+
+  if (profileBadgesRow) {
+    const badges = computeBadges(userPosts);
+    profileBadgesRow.innerHTML = "";
+    if (badges.length) {
+      badges.forEach(b => {
+        const chip = document.createElement("span");
+        chip.className = "office-badge-chip";
+        chip.title = b.hint;
+        chip.textContent = `${b.emoji} ${b.label}`;
+        profileBadgesRow.appendChild(chip);
+      });
+      profileBadgesRow.hidden = false;
+    } else {
+      profileBadgesRow.hidden = true;
+    }
+  }
   const totalLikes = userPosts.reduce(
     (sum, p) => sum + (Array.isArray(p.likedBy) ? p.likedBy.length : 0),
     0
@@ -3975,13 +4257,42 @@ function markChatRead() {
   updateChatBadge();
 }
 
+function clearChatReply() {
+  activeChatReply = null;
+  if (chatReplyPreview) chatReplyPreview.hidden = true;
+}
+
+cancelChatReplyBtn?.addEventListener("click", clearChatReply);
+
+function updateChatOlderButton() {
+  if (!chatOlderWrap) return;
+  if (chatMode === "global") {
+    chatOlderWrap.hidden = !hasMoreGlobalChat;
+  } else if (activeDmPartnerUid) {
+    chatOlderWrap.hidden = !hasMoreDmChat;
+  } else {
+    chatOlderWrap.hidden = true;
+  }
+}
+
+loadOlderChatBtn?.addEventListener("click", () => {
+  if (chatMode === "global") {
+    chatLimitGlobal += CHAT_PAGE_LIMIT;
+    unsubChatGlobal?.();
+    unsubChatGlobal = listenToGlobalChat();
+  } else if (activeDmPartnerUid) {
+    chatLimitDm += CHAT_PAGE_LIMIT;
+    openDmWith(activeDmPartnerUid, { keepLimit: true });
+  }
+});
+
 function renderChatMessagesList(messages, roomPath) {
   const wasNearBottom =
     forceScrollChat || chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 80;
   forceScrollChat = false;
 
   const blocked = getBlockedSet();
-  const visible = messages.filter(m => !blocked.has(m.uid));
+  const visible = messages.filter(m => !blocked.has(m.uid) && !pendingDeletes.has(`chat:${roomPath}:${m.id}`));
 
   chatList.innerHTML = "";
   if (!visible.length) {
@@ -3998,17 +4309,37 @@ function renderChatMessagesList(messages, roomPath) {
   visible.forEach(data => {
     const mine = data.uid === currentUser?.uid;
     const sender = userProfileCache.get(data.uid) || { username: "User" };
+    const senderLabel = mine ? "You" : sender.username;
     const ms = tsToMillis(data.createdAt);
+    const audioSrc = safeUrl(data.audioURL);
+    const reactionsMap = data.reactions && typeof data.reactions === "object" ? data.reactions : {};
 
     const msg = document.createElement("div");
     msg.className = `chat-msg ${mine ? "mine" : ""}`;
+
+    const quoteHtml = data.replyTo?.snippet
+      ? `<div class="chat-quote"><strong>${safeText(data.replyTo.author || "Reply")}:</strong> ${safeText(data.replyTo.snippet)}</div>`
+      : "";
+
+    const reactionsHtml = REACTION_DEFS.map(r => {
+      const list = Array.isArray(reactionsMap[r.key]) ? reactionsMap[r.key] : [];
+      const active = currentUser ? list.includes(currentUser.uid) : false;
+      return `<button type="button" class="chat-react-btn ${active ? "active" : ""}" data-react-key="${r.key}" title="${r.label}">${r.emoji}${list.length ? ` ${list.length}` : ""}</button>`;
+    }).join("");
+
     msg.innerHTML = `
       <div class="chat-meta">
-        <span class="chat-name">${safeText(mine ? "You" : sender.username)}</span>
+        <span class="chat-name">${safeText(senderLabel)}</span>
         <time data-ts="${ms}">${timeAgo(data.createdAt)}</time>
+        <button class="chat-action-mini chat-reply-btn" type="button" aria-label="Reply">${ICONS.reply}</button>
         ${mine ? `<button class="chat-delete-btn" type="button" aria-label="Delete message">${ICONS.trash}</button>` : ""}
       </div>
-      <div class="chat-bubble">${formatRichText(data.text || "")}</div>
+      <div class="chat-bubble">
+        ${quoteHtml}
+        ${data.text ? `<div>${formatRichText(data.text)}</div>` : ""}
+        ${audioSrc ? `<audio controls preload="metadata" src="${safeText(audioSrc)}"></audio>` : ""}
+      </div>
+      <div class="chat-reactions-row">${reactionsHtml}</div>
     `;
     bindRichTextClicks(msg.querySelector(".chat-bubble"));
 
@@ -4019,14 +4350,49 @@ function renderChatMessagesList(messages, roomPath) {
       });
     }
 
-    msg.querySelector(".chat-delete-btn")?.addEventListener("click", async () => {
-      const ok = await askConfirm("Delete this message?", "Delete message?", "Delete");
-      if (!ok) return;
-      try {
-        await deleteDoc(doc(db, "chats", roomPath, "messages", data.id));
-      } catch (err) {
-        showToast(`Couldn't delete message: ${err?.message || "Try again"}`, "error");
-      }
+    msg.querySelector(".chat-reply-btn")?.addEventListener("click", () => {
+      activeChatReply = {
+        id: data.id,
+        author: senderLabel,
+        snippet: (data.text || (audioSrc ? "Voice note" : "")).slice(0, 80)
+      };
+      chatReplyAuthor.textContent = `Replying to ${activeChatReply.author}`;
+      chatReplySnippet.textContent = activeChatReply.snippet;
+      chatReplyPreview.hidden = false;
+      chatInput?.focus();
+    });
+
+    msg.querySelectorAll(".chat-react-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!currentUser) return;
+        const rKey = btn.dataset.reactKey;
+        const list = Array.isArray(reactionsMap[rKey]) ? reactionsMap[rKey] : [];
+        const hasReacted = list.includes(currentUser.uid);
+        try {
+          await updateDoc(doc(db, "chats", roomPath, "messages", data.id), {
+            [`reactions.${rKey}`]: hasReacted ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
+          });
+        } catch (err) {
+          showToast(`Reaction failed: ${err?.message || "Try again"}`, "error");
+        }
+      });
+    });
+
+    msg.querySelector(".chat-delete-btn")?.addEventListener("click", () => {
+      scheduleSoftDelete({
+        key: `chat:${roomPath}:${data.id}`,
+        message: "Message deleted",
+        onHide: () => renderActiveChatMessages(),
+        onRestore: () => renderActiveChatMessages(),
+        onCommit: async () => {
+          await deleteDoc(doc(db, "chats", roomPath, "messages", data.id));
+          if (data.audioURL) {
+            try {
+              deleteObject(ref(storage, data.audioURL)).catch(() => {});
+            } catch {}
+          }
+        }
+      });
     });
 
     chatList.appendChild(msg);
@@ -4036,6 +4402,7 @@ function renderChatMessagesList(messages, roomPath) {
 }
 
 function renderActiveChatMessages() {
+  updateChatOlderButton();
   if (chatMode === "global") {
     chatBackBtn.hidden = true;
     chatHeaderTitle.textContent = "Team Chat";
@@ -4061,6 +4428,8 @@ function renderActiveChatMessages() {
     dmDirectory.hidden = false;
     chatList.hidden = true;
     chatForm.hidden = true;
+    clearChatReply();
+    if (chatTypingIndicator) chatTypingIndicator.hidden = true;
     renderDmDirectory();
   }
 }
@@ -4094,10 +4463,29 @@ async function renderDmDirectory() {
         <strong>${safeText(u.username)}</strong>
         <span>${safeText(u.statusText || u.role || DEFAULT_ROLE_LABEL)}</span>
       </div>
+      <span class="dm-unread-dot" hidden></span>
     `;
     setAvatarElement(row.querySelector(".avatar"), u);
     row.addEventListener("click", () => openDmWith(u.uid));
     dmDirectory.appendChild(row);
+
+    // Lightweight best-effort unread count check per colleague
+    const lastRead = Number(localStorage.getItem(`chatLastReadDm_${uid}_${u.uid}`) || 0);
+    const roomId = getDmRoomId(uid, u.uid);
+    getDocs(query(collection(db, "chats", roomId, "messages"), orderBy("createdAt", "desc"), limit(15)))
+      .then(snap => {
+        if (!row.isConnected || token !== authStateToken) return;
+        const unread = snap.docs.filter(d => {
+          const dd = d.data();
+          return dd.uid !== uid && tsToMillis(dd.createdAt) > lastRead;
+        }).length;
+        const badge = row.querySelector(".dm-unread-dot");
+        if (badge && unread > 0) {
+          badge.textContent = unread > 9 ? "9+" : String(unread);
+          badge.hidden = false;
+        }
+      })
+      .catch(() => {});
   });
 }
 
@@ -4111,8 +4499,53 @@ function markDmRead(partnerUid) {
   }
 }
 
-function openDmWith(partnerUid) {
+function listenToRoomTyping(roomId) {
+  unsubChatTyping?.();
+  unsubChatTyping = null;
+  if (chatTypingIndicator) chatTypingIndicator.hidden = true;
+  if (!currentUser || !roomId) return;
+
+  unsubChatTyping = onSnapshot(
+    collection(db, "chats", roomId, "typing"),
+    snap => {
+      if (!chatTypingIndicator || !chatPanel?.classList.contains("open")) return;
+      const now = Date.now();
+      const names = snap.docs
+        .filter(d => d.id !== currentUser?.uid)
+        .map(d => d.data())
+        .filter(data => tsToMillis(data.updatedAt) > now - 6000)
+        .map(data => data.username || "Someone");
+      if (names.length) {
+        chatTypingIndicator.textContent =
+          names.length === 1 ? `${names[0]} is typing…` : `${names.slice(0, 2).join(", ")} typing…`;
+        chatTypingIndicator.hidden = false;
+      } else {
+        chatTypingIndicator.hidden = true;
+      }
+    },
+    () => {}
+  );
+}
+
+function sendTypingSignal(roomId, isTyping = true) {
+  if (!currentUser || !roomId) return;
+  const now = Date.now();
+  if (isTyping && now - lastTypingSentAt < 2800) return;
+  lastTypingSentAt = isTyping ? now : 0;
+  const typingRef = doc(db, "chats", roomId, "typing", currentUser.uid);
+  if (isTyping) {
+    setDoc(typingRef, {
+      username: currentProfile?.username || "Someone",
+      updatedAt: serverTimestamp()
+    }).catch(() => {});
+  } else {
+    deleteDoc(typingRef).catch(() => {});
+  }
+}
+
+function openDmWith(partnerUid, { keepLimit = false } = {}) {
   if (!currentUser || !partnerUid || partnerUid === currentUser.uid) return;
+  if (!keepLimit) chatLimitDm = CHAT_PAGE_LIMIT;
   activeDmPartnerUid = partnerUid;
   chatMode = "dms";
   chatModeTabs.forEach(t => {
@@ -4122,12 +4555,14 @@ function openDmWith(partnerUid) {
   });
 
   unsubChatDm?.();
-  chatMessagesDm = [];
+  if (!keepLimit) chatMessagesDm = [];
   const roomId = getDmRoomId(currentUser.uid, partnerUid);
   unsubChatDm = onSnapshot(
-    query(collection(db, "chats", roomId, "messages"), orderBy("createdAt", "desc"), limit(CHAT_PAGE_LIMIT)),
+    query(collection(db, "chats", roomId, "messages"), orderBy("createdAt", "desc"), limit(chatLimitDm + 1)),
     snap => {
+      hasMoreDmChat = snap.docs.length > chatLimitDm;
       chatMessagesDm = snap.docs
+        .slice(0, chatLimitDm)
         .map(d => ({ id: d.id, ...d.data() }))
         .sort((a, b) => tsToMillis(a.createdAt) - tsToMillis(b.createdAt));
       if (chatMode === "dms" && activeDmPartnerUid === partnerUid) {
@@ -4141,6 +4576,7 @@ function openDmWith(partnerUid) {
       }
     }
   );
+  listenToRoomTyping(roomId);
 
   chatPanel.classList.add("open");
   renderActiveChatMessages();
@@ -4160,7 +4596,13 @@ chatModeTabs.forEach(tab => {
       unsubChatDm?.();
       unsubChatDm = null;
       activeDmPartnerUid = null;
+      listenToRoomTyping("global");
+    } else {
+      unsubChatTyping?.();
+      unsubChatTyping = null;
+      if (chatTypingIndicator) chatTypingIndicator.hidden = true;
     }
+    clearChatReply();
     renderActiveChatMessages();
   });
 });
@@ -4168,15 +4610,21 @@ chatModeTabs.forEach(tab => {
 chatBackBtn?.addEventListener("click", () => {
   unsubChatDm?.();
   unsubChatDm = null;
+  unsubChatTyping?.();
+  unsubChatTyping = null;
   activeDmPartnerUid = null;
+  clearChatReply();
   renderActiveChatMessages();
 });
 
 function listenToGlobalChat() {
+  listenToRoomTyping("global");
   return onSnapshot(
-    query(collection(db, "chats", "global", "messages"), orderBy("createdAt", "desc"), limit(CHAT_PAGE_LIMIT)),
+    query(collection(db, "chats", "global", "messages"), orderBy("createdAt", "desc"), limit(chatLimitGlobal + 1)),
     snap => {
+      hasMoreGlobalChat = snap.docs.length > chatLimitGlobal;
       chatMessagesGlobal = snap.docs
+        .slice(0, chatLimitGlobal)
         .map(d => ({ id: d.id, ...d.data() }))
         .sort((a, b) => tsToMillis(a.createdAt) - tsToMillis(b.createdAt));
       updateChatBadge();
@@ -4192,6 +4640,14 @@ function listenToGlobalChat() {
   );
 }
 
+chatInput?.addEventListener("input", () => {
+  const isDm = chatMode === "dms" && Boolean(activeDmPartnerUid);
+  const roomPath = isDm ? getDmRoomId(currentUser.uid, activeDmPartnerUid) : "global";
+  sendTypingSignal(roomPath, Boolean(chatInput.value.trim()));
+  clearTimeout(typingClearTimer);
+  typingClearTimer = window.setTimeout(() => sendTypingSignal(roomPath, false), 3500);
+});
+
 chatForm?.addEventListener("submit", async e => {
   e.preventDefault();
   const text = chatInput.value.trim();
@@ -4199,6 +4655,7 @@ chatForm?.addEventListener("submit", async e => {
 
   const isDm = chatMode === "dms" && Boolean(activeDmPartnerUid);
   const roomPath = isDm ? getDmRoomId(currentUser.uid, activeDmPartnerUid) : "global";
+  const replyMeta = activeChatReply ? { ...activeChatReply } : null;
 
   sendChatBtn.disabled = true;
   forceScrollChat = true;
@@ -4206,8 +4663,11 @@ chatForm?.addEventListener("submit", async e => {
     await addDoc(collection(db, "chats", roomPath, "messages"), {
       uid: currentUser.uid,
       text,
+      replyTo: replyMeta,
+      reactions: {},
       createdAt: serverTimestamp()
     });
+    sendTypingSignal(roomPath, false);
     if (isDm) {
       tryCreateNotification(
         activeDmPartnerUid,
@@ -4215,6 +4675,7 @@ chatForm?.addEventListener("submit", async e => {
       );
     }
     chatInput.value = "";
+    clearChatReply();
     closeMentionPopup();
   } catch (err) {
     forceScrollChat = false;
@@ -4224,6 +4685,755 @@ chatForm?.addEventListener("submit", async e => {
     if (chatPanel?.classList.contains("open") && !chatForm.hidden) {
       chatInput.focus();
     }
+  }
+});
+
+/* =========================================================
+   Daily Office Mood Check-in
+========================================================= */
+function renderDailyMoodBar() {
+  if (!dailyMoodCard || !dailyMoodGrid) return;
+  if (!currentUser || profilePage.style.display === "block") {
+    dailyMoodCard.hidden = true;
+    return;
+  }
+  dailyMoodCard.hidden = false;
+
+  const counts = {};
+  DAILY_MOOD_DEFS.forEach(d => {
+    counts[d.key] = 0;
+  });
+  let total = 0;
+  Object.values(dailyMoodVotes).forEach(k => {
+    if (counts[k] !== undefined) {
+      counts[k]++;
+      total++;
+    }
+  });
+  const myMood = dailyMoodVotes[currentUser.uid] || "";
+  moodVoteTotal.textContent = total ? `${total} checked in` : "Check in today";
+
+  dailyMoodGrid.innerHTML = "";
+  DAILY_MOOD_DEFS.forEach(def => {
+    const pct = total ? Math.round((counts[def.key] / total) * 100) : 0;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `mood-btn ${myMood === def.key ? "active" : ""}`;
+    btn.innerHTML = `
+      <span class="mood-btn-bar" style="width:${pct}%"></span>
+      <span class="mood-btn-content">
+        <span class="mood-btn-top"><span>${def.emoji}</span><span class="mood-btn-pct">${total ? `${pct}%` : ""}</span></span>
+        <span class="mood-btn-label">${safeText(def.label)}</span>
+      </span>
+    `;
+    btn.addEventListener("click", () => voteDailyMood(def.key));
+    dailyMoodGrid.appendChild(btn);
+  });
+}
+
+async function voteDailyMood(moodKey) {
+  if (!currentUser) return;
+  const dateKey = todayDateKey();
+  const prev = dailyMoodVotes[currentUser.uid];
+  dailyMoodVotes = { ...dailyMoodVotes, [currentUser.uid]: moodKey };
+  try {
+    localStorage.setItem(`mood_${dateKey}_${currentUser.uid}`, moodKey);
+  } catch {}
+  renderDailyMoodBar();
+
+  try {
+    await setDoc(
+      doc(db, "dailyMoods", dateKey),
+      { votes: { [currentUser.uid]: moodKey }, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+  } catch {
+    if (prev) {
+      dailyMoodVotes = { ...dailyMoodVotes, [currentUser.uid]: prev };
+    }
+    showToast("Saved vibe locally (Firestore rules pending).", "info", 2400);
+  }
+}
+
+function listenToDailyMood() {
+  unsubDailyMood?.();
+  unsubDailyMood = null;
+  if (!currentUser) return;
+  const dateKey = todayDateKey();
+  const localMood = localStorage.getItem(`mood_${dateKey}_${currentUser.uid}`);
+  if (localMood) {
+    dailyMoodVotes = { [currentUser.uid]: localMood };
+  }
+  renderDailyMoodBar();
+
+  unsubDailyMood = onSnapshot(
+    doc(db, "dailyMoods", dateKey),
+    snap => {
+      const serverVotes = snap.exists() ? snap.data().votes || {} : {};
+      dailyMoodVotes = { ...dailyMoodVotes, ...serverVotes };
+      renderDailyMoodBar();
+    },
+    () => {
+      renderDailyMoodBar();
+    }
+  );
+}
+
+/* =========================================================
+   Meeting Cost Calculator, Jargon Generator & Meme Maker
+========================================================= */
+function updateMeetingCalcUI() {
+  const attendees = Number(calcAttendees?.value || 0);
+  const ratePerHour = Number(calcRate?.value || 0);
+  const minutes = Number(calcMinutes?.value || 0);
+  const { totalCost, chaiCups, samosaPlates } = computeMeetingCost({ attendees, ratePerHour, minutes });
+  if (calcTotalValue) calcTotalValue.textContent = `₹${totalCost.toLocaleString("en-IN")}`;
+  if (calcFunEquiv) {
+    calcFunEquiv.textContent = `That’s ${chaiCups.toLocaleString("en-IN")} cups of chai or ${samosaPlates.toLocaleString("en-IN")} plates of samosa.`;
+  }
+}
+
+openMeetingCalcBtn?.addEventListener("click", () => {
+  saveFocus();
+  updateMeetingCalcUI();
+  meetingCalcModal.hidden = false;
+  calcAttendees?.focus();
+});
+closeMeetingCalcBtn?.addEventListener("click", () => {
+  meetingCalcModal.hidden = true;
+  restoreFocus();
+});
+meetingCalcModal?.addEventListener("click", e => {
+  if (e.target === meetingCalcModal) {
+    meetingCalcModal.hidden = true;
+    restoreFocus();
+  }
+});
+[calcAttendees, calcRate, calcMinutes].forEach(el => el?.addEventListener("input", updateMeetingCalcUI));
+
+shareMeetingCalcBtn?.addEventListener("click", () => {
+  const attendees = Number(calcAttendees?.value || 0);
+  const minutes = Number(calcMinutes?.value || 0);
+  const { totalCost, chaiCups } = computeMeetingCost({
+    attendees,
+    ratePerHour: Number(calcRate?.value || 0),
+    minutes
+  });
+  const text = `Our ${minutes}-min "quick sync" with ${attendees} people just cost ₹${totalCost.toLocaleString("en-IN")} (~${chaiCups.toLocaleString("en-IN")} cups of chai). Could've been an email! #meeting #corporate`;
+  meetingCalcModal.hidden = true;
+  showFeedView();
+  postInput.value = text.slice(0, 500);
+  saveComposerDraft();
+  updateComposerState();
+  postInput.focus();
+  showToast("Added to composer — hit Post!", "success", 2200);
+});
+
+function renderJargonModal() {
+  if (!jargonTabs || !jargonList) return;
+  jargonTabs.innerHTML = "";
+  JARGON_CATEGORIES.forEach(cat => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `tag-filter-pill ${cat.key === activeJargonCategory ? "active" : ""}`;
+    btn.textContent = cat.label;
+    btn.addEventListener("click", () => {
+      activeJargonCategory = cat.key;
+      renderJargonModal();
+    });
+    jargonTabs.appendChild(btn);
+  });
+
+  const activeCat = JARGON_CATEGORIES.find(c => c.key === activeJargonCategory) || JARGON_CATEGORIES[0];
+  jargonList.innerHTML = "";
+  activeCat.items.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "jargon-card";
+    card.innerHTML = `
+      <span class="jargon-prompt">${safeText(item.prompt)}</span>
+      <p class="jargon-polite">${safeText(item.polite)}</p>
+      <div class="jargon-actions">
+        <button type="button" class="btn btn-secondary btn-xs copy-jargon">Copy</button>
+        <button type="button" class="btn btn-primary btn-xs use-jargon">Use in Post</button>
+      </div>
+    `;
+    card.querySelector(".copy-jargon")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(item.polite);
+        showToast("Copied to clipboard!", "success", 1800);
+      } catch {
+        showToast("Clipboard unavailable", "error");
+      }
+    });
+    card.querySelector(".use-jargon")?.addEventListener("click", () => {
+      jargonModal.hidden = true;
+      showFeedView();
+      postInput.value = item.polite.slice(0, 500);
+      saveComposerDraft();
+      updateComposerState();
+      postInput.focus();
+    });
+    jargonList.appendChild(card);
+  });
+}
+
+openJargonBtn?.addEventListener("click", () => {
+  saveFocus();
+  renderJargonModal();
+  jargonModal.hidden = false;
+});
+closeJargonBtn?.addEventListener("click", () => {
+  jargonModal.hidden = true;
+  restoreFocus();
+});
+jargonModal?.addEventListener("click", e => {
+  if (e.target === jargonModal) {
+    jargonModal.hidden = true;
+    restoreFocus();
+  }
+});
+
+function getActiveMemeTemplate() {
+  return MEME_TEMPLATES.find(t => t.key === activeMemeTemplateKey) || MEME_TEMPLATES[0];
+}
+
+function redrawMemeCanvas() {
+  if (!memeCanvas) return;
+  drawMemeCard(
+    memeCanvas,
+    getActiveMemeTemplate(),
+    memeTitleInput?.value,
+    memeBodyInput?.value,
+    memeFooterInput?.value
+  );
+}
+
+function openMemeModal() {
+  saveFocus();
+  const tpl = getActiveMemeTemplate();
+  if (memeTemplatesBar) {
+    memeTemplatesBar.innerHTML = "";
+    MEME_TEMPLATES.forEach(t => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `tag-filter-pill ${t.key === activeMemeTemplateKey ? "active" : ""}`;
+      btn.textContent = t.label;
+      btn.addEventListener("click", () => {
+        activeMemeTemplateKey = t.key;
+        memeTitleInput.value = t.defaultTitle;
+        memeBodyInput.value = t.defaultBody;
+        memeFooterInput.value = t.defaultFooter;
+        openMemeModal();
+      });
+      memeTemplatesBar.appendChild(btn);
+    });
+  }
+  if (!memeTitleInput.value) memeTitleInput.value = tpl.defaultTitle;
+  if (!memeBodyInput.value) memeBodyInput.value = tpl.defaultBody;
+  if (!memeFooterInput.value) memeFooterInput.value = tpl.defaultFooter;
+  redrawMemeCanvas();
+  memeModal.hidden = false;
+}
+
+openMemeBtn?.addEventListener("click", openMemeModal);
+composerMemeBtn?.addEventListener("click", openMemeModal);
+closeMemeBtn?.addEventListener("click", () => {
+  memeModal.hidden = true;
+  restoreFocus();
+});
+memeModal?.addEventListener("click", e => {
+  if (e.target === memeModal) {
+    memeModal.hidden = true;
+    restoreFocus();
+  }
+});
+[memeTitleInput, memeBodyInput, memeFooterInput].forEach(el => el?.addEventListener("input", redrawMemeCanvas));
+
+downloadMemeBtn?.addEventListener("click", () => {
+  memeCanvas?.toBlob(blob => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `corporate-majdoor-${activeMemeTemplateKey}.png`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, "image/png");
+});
+
+attachMemeBtn?.addEventListener("click", () => {
+  memeCanvas?.toBlob(blob => {
+    if (!blob) return;
+    const file = new File([blob], `office-card-${Date.now()}.png`, { type: "image/png" });
+    memeModal.hidden = true;
+    showFeedView();
+    attachImageFiles([file]);
+    showToast("Office card attached to post!", "success", 2200);
+  }, "image/png");
+});
+
+/* =========================================================
+   Followers / Following Directory Modal
+========================================================= */
+async function openConnectionsModal(tab = "following") {
+  if (!currentUser || !viewedProfileUid) return;
+  activeConnectionsTab = tab;
+  saveFocus();
+  connectionsModal.hidden = false;
+  connectionsList.innerHTML = `<div class="chat-empty">Loading…</div>`;
+  await loadUsersDirectory();
+  renderConnectionsModal();
+}
+
+function renderConnectionsModal() {
+  if (!connectionsTabs || !connectionsList || !viewedProfileUid) return;
+  connectionsTabs.querySelectorAll(".chat-mode-tab").forEach(btn => {
+    const active = btn.dataset.connTab === activeConnectionsTab;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+
+  const targetProfile = userProfileCache.get(viewedProfileUid);
+  let uids = [];
+  if (activeConnectionsTab === "following") {
+    uids = Array.isArray(targetProfile?.following) ? targetProfile.following : [];
+  } else {
+    uids = [...userProfileCache.values()]
+      .filter(u => Array.isArray(u.following) && u.following.includes(viewedProfileUid))
+      .map(u => u.uid);
+  }
+
+  const blocked = getBlockedSet();
+  const visibleUsers = uids
+    .filter(id => id && !blocked.has(id))
+    .map(id => userProfileCache.get(id) || { uid: id, username: "Colleague" });
+
+  connectionsList.innerHTML = "";
+  if (!visibleUsers.length) {
+    connectionsList.innerHTML = `<div class="chat-empty">No ${activeConnectionsTab} yet.</div>`;
+    return;
+  }
+
+  visibleUsers.forEach(u => {
+    const row = document.createElement("div");
+    row.className = "connection-row";
+    const isMe = u.uid === currentUser?.uid;
+    const isFollowing = getFollowingSet().has(u.uid);
+    row.innerHTML = `
+      <div class="avatar" style="width:36px;height:36px;font-size:13px;"></div>
+      <button type="button" class="connection-info">
+        <strong>${safeText(u.username)}</strong>
+        <span>${safeText(u.role || u.statusText || DEFAULT_ROLE_LABEL)}</span>
+      </button>
+      ${!isMe ? `<button type="button" class="btn btn-xs ${isFollowing ? "btn-secondary" : "btn-primary"} conn-follow-btn">${isFollowing ? "Following" : "Follow"}</button>` : ""}
+    `;
+    setAvatarElement(row.querySelector(".avatar"), u);
+    row.querySelector(".connection-info")?.addEventListener("click", () => {
+      connectionsModal.hidden = true;
+      openProfile(u.uid);
+    });
+    row.querySelector(".conn-follow-btn")?.addEventListener("click", async () => {
+      await toggleFollowUser(u.uid);
+      renderConnectionsModal();
+    });
+    connectionsList.appendChild(row);
+  });
+}
+
+connectionsTabs?.querySelectorAll(".chat-mode-tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    activeConnectionsTab = btn.dataset.connTab || "following";
+    renderConnectionsModal();
+  });
+});
+profileFollowingBtn?.addEventListener("click", () => openConnectionsModal("following"));
+profileFollowersBtn?.addEventListener("click", () => openConnectionsModal("followers"));
+closeConnectionsBtn?.addEventListener("click", () => {
+  connectionsModal.hidden = true;
+  restoreFocus();
+});
+connectionsModal?.addEventListener("click", e => {
+  if (e.target === connectionsModal) {
+    connectionsModal.hidden = true;
+    restoreFocus();
+  }
+});
+
+/* =========================================================
+   Voice Notes (MediaRecorder for Posts & Chat)
+========================================================= */
+function clearVoiceNote() {
+  if (selectedVoiceNote?.objectUrl) {
+    URL.revokeObjectURL(selectedVoiceNote.objectUrl);
+  }
+  selectedVoiceNote = null;
+  if (postAudioPreview) postAudioPreview.src = "";
+  if (postAudioDuration) postAudioDuration.textContent = "";
+  if (voicePreview) voicePreview.hidden = true;
+  updateComposerState();
+}
+
+function stopActiveRecording() {
+  clearInterval(recordingTimer);
+  recordingTimer = null;
+  if (activeMediaRecorder && activeMediaRecorder.state !== "inactive") {
+    activeMediaRecorder.stop();
+  }
+  voiceRecordBtn?.classList.remove("recording");
+  voiceRecordBtn?.setAttribute("aria-pressed", "false");
+  if (voiceRecordLabel) voiceRecordLabel.textContent = "Voice";
+  chatVoiceBtn?.classList.remove("recording");
+}
+
+async function toggleVoiceRecording(target) {
+  if (activeMediaRecorder && activeMediaRecorder.state === "recording") {
+    stopActiveRecording();
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    showToast("Voice recording is not supported in this browser.", "error");
+    return;
+  }
+  if (!currentUser) return;
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = [];
+    recordingSeconds = 0;
+    recordingTarget = target;
+    const recorder = new MediaRecorder(stream);
+    activeMediaRecorder = recorder;
+
+    recorder.ondataavailable = ev => {
+      if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+    };
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const durationSec = Math.max(1, recordingSeconds);
+      const mimeType = recorder.mimeType || "audio/webm";
+      const ext = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : "webm";
+      const blob = new Blob(chunks, { type: mimeType });
+      activeMediaRecorder = null;
+
+      if (!blob.size) return;
+      if (blob.size > MAX_VOICE_BYTES) {
+        showToast("Voice note exceeds 3 MB limit.", "error");
+        return;
+      }
+
+      if (recordingTarget === "post") {
+        clearVoiceNote();
+        const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: mimeType });
+        const objectUrl = URL.createObjectURL(blob);
+        selectedVoiceNote = { blob, file, objectUrl, durationSec };
+        postAudioPreview.src = objectUrl;
+        postAudioDuration.textContent = formatDurationSec(durationSec);
+        voicePreview.hidden = false;
+        updateComposerState();
+      } else if (recordingTarget === "chat" && currentUser) {
+        const uid = currentUser.uid;
+        const isDm = chatMode === "dms" && Boolean(activeDmPartnerUid);
+        const roomPath = isDm ? getDmRoomId(uid, activeDmPartnerUid) : "global";
+        try {
+          const audioRef = ref(storage, `audio/${uid}/chat-${Date.now()}.${ext}`);
+          await uploadBytes(audioRef, blob);
+          const audioURL = await getDownloadURL(audioRef);
+          await addDoc(collection(db, "chats", roomPath, "messages"), {
+            uid,
+            text: "",
+            audioURL,
+            audioDuration: durationSec,
+            replyTo: activeChatReply ? { ...activeChatReply } : null,
+            reactions: {},
+            createdAt: serverTimestamp()
+          });
+          clearChatReply();
+          forceScrollChat = true;
+          showToast("Voice note sent!", "success", 1800);
+        } catch (err) {
+          showToast(`Voice upload failed: ${err?.message || "Try again"}`, "error");
+        }
+      }
+    };
+
+    recorder.start();
+    if (target === "post") {
+      voiceRecordBtn?.classList.add("recording");
+      voiceRecordBtn?.setAttribute("aria-pressed", "true");
+      if (voiceRecordLabel) voiceRecordLabel.textContent = "0:00";
+    } else {
+      chatVoiceBtn?.classList.add("recording");
+    }
+
+    recordingTimer = window.setInterval(() => {
+      recordingSeconds++;
+      if (target === "post" && voiceRecordLabel) {
+        voiceRecordLabel.textContent = formatDurationSec(recordingSeconds);
+      }
+      if (recordingSeconds >= MAX_VOICE_SECONDS) {
+        stopActiveRecording();
+      }
+    }, 1000);
+  } catch {
+    showToast("Microphone permission denied or unavailable.", "error");
+  }
+}
+
+voiceRecordBtn?.addEventListener("click", () => toggleVoiceRecording("post"));
+chatVoiceBtn?.addEventListener("click", () => toggleVoiceRecording("chat"));
+removeVoiceBtn?.addEventListener("click", clearVoiceNote);
+
+/* =========================================================
+   Composer Draft Auto-Save, Drag-and-Drop & Image Paste
+========================================================= */
+function getDraftKey() {
+  return currentUser ? `composerDraft_${currentUser.uid}` : "";
+}
+
+function saveComposerDraft() {
+  const key = getDraftKey();
+  if (!key) return;
+  const text = postInput?.value || "";
+  if (!text.trim() && !selectedComposerTag && !isAnonymousPost) {
+    localStorage.removeItem(key);
+    if (draftStatusHint) draftStatusHint.hidden = true;
+    return;
+  }
+  try {
+    localStorage.setItem(
+      key,
+      JSON.stringify({ text, tag: selectedComposerTag, isAnonymous: isAnonymousPost })
+    );
+    if (draftStatusHint) {
+      draftStatusHint.textContent = "Draft saved";
+      draftStatusHint.hidden = false;
+    }
+  } catch {}
+}
+
+function restoreComposerDraft() {
+  const key = getDraftKey();
+  if (!key) return;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return;
+    const draft = JSON.parse(raw);
+    if (draft.text) postInput.value = String(draft.text).slice(0, 500);
+    if (draft.tag) {
+      selectedComposerTag = String(draft.tag);
+      composerTags?.querySelectorAll(".tag-chip").forEach(c => {
+        c.classList.toggle("active", c.dataset.tag === selectedComposerTag);
+      });
+    }
+    if (draft.isAnonymous) {
+      isAnonymousPost = true;
+      anonToggleBtn?.classList.add("active");
+      anonToggleBtn?.setAttribute("aria-pressed", "true");
+    }
+    if (draftStatusHint && (draft.text || draft.tag)) {
+      draftStatusHint.textContent = "Draft restored";
+      draftStatusHint.hidden = false;
+    }
+    updateComposerState();
+  } catch {}
+}
+
+function clearComposerDraft() {
+  const key = getDraftKey();
+  if (key) localStorage.removeItem(key);
+  if (draftStatusHint) draftStatusHint.hidden = true;
+}
+
+postInput?.addEventListener("input", saveComposerDraft);
+composerTags?.addEventListener("click", () => window.setTimeout(saveComposerDraft, 0));
+anonToggleBtn?.addEventListener("click", () => window.setTimeout(saveComposerDraft, 0));
+
+async function attachImageFiles(files) {
+  const valid = [...files].filter(f => f && f.type && f.type.startsWith("image/"));
+  if (!valid.length) return;
+  if (selectedVideo) {
+    showToast("Remove the video before attaching photos.", "info");
+    return;
+  }
+  const remaining = MAX_POST_IMAGES - selectedImages.length;
+  if (remaining <= 0) {
+    showToast(`You can attach up to ${MAX_POST_IMAGES} photos.`, "info");
+    return;
+  }
+  const token = mediaSelectionToken;
+  const slice = valid.slice(0, remaining);
+  for (const rawFile of slice) {
+    const file = await compressImage(rawFile, 1400, 0.82);
+    if (token !== mediaSelectionToken || !currentUser) return;
+    if (selectedImages.length >= MAX_POST_IMAGES) break;
+    selectedImages.push({ file, objectUrl: URL.createObjectURL(file) });
+  }
+  if (selectedImages.length && mediaPreview) mediaPreview.hidden = false;
+  renderComposerImagesPreview();
+  updateComposerState();
+}
+
+postInput?.addEventListener("paste", e => {
+  const items = Array.from(e.clipboardData?.items || []);
+  const imageFiles = items
+    .filter(item => item.kind === "file" && item.type.startsWith("image/"))
+    .map(item => item.getAsFile())
+    .filter(Boolean);
+  if (imageFiles.length) {
+    e.preventDefault();
+    attachImageFiles(imageFiles);
+    showToast(`Pasted ${imageFiles.length} image${imageFiles.length > 1 ? "s" : ""}`, "info", 1800);
+  }
+});
+
+let dragDepth = 0;
+postSection?.addEventListener("dragenter", e => {
+  if (!e.dataTransfer?.types?.includes("Files")) return;
+  e.preventDefault();
+  dragDepth++;
+  if (composerDropOverlay) composerDropOverlay.hidden = false;
+});
+postSection?.addEventListener("dragover", e => {
+  if (!e.dataTransfer?.types?.includes("Files")) return;
+  e.preventDefault();
+});
+postSection?.addEventListener("dragleave", () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0 && composerDropOverlay) composerDropOverlay.hidden = true;
+});
+postSection?.addEventListener("drop", e => {
+  e.preventDefault();
+  dragDepth = 0;
+  if (composerDropOverlay) composerDropOverlay.hidden = true;
+  if (e.dataTransfer?.files?.length) {
+    attachImageFiles(e.dataTransfer.files);
+  }
+});
+
+/* =========================================================
+   Feed Sort, Trending Hashtags & Deep-Link Highlight
+========================================================= */
+feedSortSelect?.addEventListener("change", () => {
+  feedSortMode = feedSortSelect.value || "latest";
+  renderFeed();
+});
+
+function renderTrendingHashtags() {
+  if (!trendingTagsBar || !trendingTagsList) return;
+  const tags = getTrendingHashtags(allPosts, getBlockedSet(), 6);
+  if (!tags.length) {
+    trendingTagsBar.hidden = true;
+    return;
+  }
+  trendingTagsBar.hidden = false;
+  trendingTagsList.innerHTML = "";
+  tags.forEach(({ tag, count }) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `trending-pill ${activeHashtagFilter === tag ? "active" : ""}`;
+    btn.textContent = `#${tag} (${count})`;
+    btn.addEventListener("click", () => applyHashtagFilter(activeHashtagFilter === tag ? "" : tag));
+    trendingTagsList.appendChild(btn);
+  });
+}
+
+async function resolveDeepLinkPost() {
+  if (!deepLinkPostId || deepLinkHandled || !currentUser) return;
+  deepLinkHandled = true;
+  let target = allPosts.find(p => p.id === deepLinkPostId);
+  if (!target) {
+    try {
+      const snap = await getDoc(doc(db, "posts", deepLinkPostId));
+      if (snap.exists()) {
+        target = { id: snap.id, ...snap.data() };
+        allPosts = [target, ...allPosts.filter(p => p.id !== target.id)];
+        renderFeed();
+      }
+    } catch {}
+  }
+  const card = feed.querySelector(`[data-post-id="${CSS.escape(deepLinkPostId)}"]`);
+  if (card) {
+    card.scrollIntoView({ behavior: getScrollBehavior(), block: "center" });
+    card.classList.add("deep-link-highlight");
+    window.setTimeout(() => card.classList.remove("deep-link-highlight"), 2200);
+  }
+}
+
+/* =========================================================
+   Keyboard Shortcuts, Export Data & Delete Account
+========================================================= */
+function openShortcutsModal() {
+  saveFocus();
+  shortcutsModal.hidden = false;
+}
+openShortcutsBtn?.addEventListener("click", openShortcutsModal);
+settingsShortcutsBtn?.addEventListener("click", () => {
+  settingsModal.hidden = true;
+  openShortcutsModal();
+});
+closeShortcutsBtn?.addEventListener("click", () => {
+  shortcutsModal.hidden = true;
+  restoreFocus();
+});
+shortcutsModal?.addEventListener("click", e => {
+  if (e.target === shortcutsModal) {
+    shortcutsModal.hidden = true;
+    restoreFocus();
+  }
+});
+
+function moveKbFocus(step) {
+  const cards = Array.from(feed.querySelectorAll(".post"));
+  if (!cards.length) return;
+  const idx = cards.findIndex(c => c.dataset.postId === kbFocusedPostId);
+  const nextIdx = idx === -1 ? (step > 0 ? 0 : cards.length - 1) : Math.max(0, Math.min(cards.length - 1, idx + step));
+  cards.forEach(c => c.classList.remove("kb-focus"));
+  const next = cards[nextIdx];
+  kbFocusedPostId = next.dataset.postId;
+  next.classList.add("kb-focus");
+  next.scrollIntoView({ behavior: getScrollBehavior(), block: "center" });
+}
+
+exportDataBtn?.addEventListener("click", async () => {
+  if (!currentUser) return;
+  try {
+    const uid = currentUser.uid;
+    const pSnap = await getDocs(query(collection(db, "posts"), where("uid", "==", uid)));
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      email: currentUser.email || "",
+      profile: currentProfile || normalizeProfile(uid),
+      posts: pSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `corporate-majdoor-export-${todayDateKey()}.json`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Data exported!", "success");
+  } catch (err) {
+    showToast(`Export failed: ${err?.message || "Try again"}`, "error");
+  }
+});
+
+deleteAccountBtn?.addEventListener("click", async () => {
+  if (!currentUser) return;
+  const ok = await askConfirm(
+    "This will delete your profile document and sign-in account permanently. This cannot be undone.",
+    "Delete account?",
+    "Delete Account"
+  );
+  if (!ok) return;
+  const uid = currentUser.uid;
+  const userObj = currentUser;
+  try {
+    await deleteDoc(doc(db, "users", uid)).catch(() => {});
+    await deleteUser(userObj);
+    showToast("Account deleted.", "info");
+  } catch (err) {
+    showToast(mapAuthError(err), "error", 5000);
   }
 });
 
@@ -4242,6 +5452,12 @@ onAuthStateChanged(auth, async user => {
   unsubChatGlobal = null;
   unsubChatDm?.();
   unsubChatDm = null;
+  unsubDailyMood?.();
+  unsubDailyMood = null;
+  unsubChatTyping?.();
+  unsubChatTyping = null;
+  clearPendingDeletes();
+  stopActiveRecording();
   if (relativeTimeTimer) {
     clearInterval(relativeTimeTimer);
     relativeTimeTimer = null;
@@ -4267,6 +5483,8 @@ onAuthStateChanged(auth, async user => {
     updateWeekendMeter();
     relativeTimeTimer = window.setInterval(refreshRelativeTimes, 60 * 1000);
     weekendMeterTimer = window.setInterval(updateWeekendMeter, 60 * 1000);
+    restoreComposerDraft();
+    listenToDailyMood();
     unsubPosts = listenToPosts();
     unsubNotifs = listenToNotifications(user);
     unsubChatGlobal = listenToGlobalChat();
@@ -4276,6 +5494,7 @@ onAuthStateChanged(auth, async user => {
     notifItems = [];
     chatMessagesGlobal = [];
     chatMessagesDm = [];
+    dailyMoodVotes = {};
     currentProfile = null;
     viewedProfileUid = null;
     activeDmPartnerUid = null;
@@ -4285,8 +5504,14 @@ onAuthStateChanged(auth, async user => {
     activeTagFilter = "";
     activeHashtagFilter = "";
     searchQuery = "";
+    feedSortMode = "latest";
+    kbFocusedPostId = null;
     feedLimit = POSTS_PAGE_SIZE;
+    chatLimitGlobal = CHAT_PAGE_LIMIT;
+    chatLimitDm = CHAT_PAGE_LIMIT;
     hasMorePostsFromServer = false;
+    hasMoreGlobalChat = false;
+    hasMoreDmChat = false;
     forceScrollChat = false;
     isAnonymousPost = false;
     selectedComposerTag = "";
@@ -4296,11 +5521,17 @@ onAuthStateChanged(auth, async user => {
     likeInFlight.clear();
     reactionInFlight.clear();
     pollVoteInFlight.clear();
+    commentCountMap.clear();
+    commentLimitMap.clear();
+    commentHasMoreMap.clear();
+    activeCommentReplyMap.clear();
     userProfileCache.clear();
     userPromiseCache.clear();
 
     if (feedSearchInput) feedSearchInput.value = "";
+    if (feedSortSelect) feedSortSelect.value = "latest";
     activeHashtagBanner.hidden = true;
+    if (trendingTagsBar) trendingTagsBar.hidden = true;
     filterPills.forEach(p => {
       const isAll = p.dataset.filter === "all";
       p.classList.toggle("active", isAll);
@@ -4316,7 +5547,10 @@ onAuthStateChanged(auth, async user => {
     resetPollBuilder();
 
     postInput.value = "";
+    if (draftStatusHint) draftStatusHint.hidden = true;
     clearMediaSelection();
+    clearVoiceNote();
+    clearChatReply();
     emailInput.value = "";
     passwordInput.value = "";
     usernameInput.value = "";
@@ -4326,6 +5560,7 @@ onAuthStateChanged(auth, async user => {
     feedLoadMoreWrap.hidden = true;
     weekendMeter.hidden = true;
     leaderboardCard.hidden = true;
+    if (dailyMoodCard) dailyMoodCard.hidden = true;
     chatList.innerHTML = "";
     dmDirectory.innerHTML = "";
     notificationList.innerHTML = "";
