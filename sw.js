@@ -1,4 +1,4 @@
-const CACHE_NAME = "corporate-majdoor-v3";
+const CACHE_NAME = "corporate-majdoor-v4";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

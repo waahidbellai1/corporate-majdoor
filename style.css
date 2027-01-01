@@ -56,6 +56,10 @@
   --container-w: 660px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --vvh: 100dvh;
+  --vv-top: 0px;
 
   --transition: 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -104,11 +108,13 @@ body.dark {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -120,6 +126,7 @@ body {
     var(--bg);
   min-height: 100vh;
   min-height: 100dvh;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   transition: background-color var(--transition), color var(--transition);
 }
@@ -4099,5 +4106,573 @@ body.dark .anon-toggle.active {
 
   .comment-item.is-reply {
     margin-left: 18px;
+  }
+}
+
+/* =========================================================
+   Peak Mobile & iPhone (iOS Safari / PWA) Optimizations
+========================================================= */
+
+/* Eliminate 300ms tap delay and keep long URLs/handles contained */
+button,
+a,
+label[role="button"],
+.filter-pill,
+.tag-filter-pill,
+.tag-chip,
+.reaction-pill,
+.mood-btn,
+.trending-pill,
+.tool-chip,
+.tool-mini-btn,
+.preset-chip,
+.profile-tab,
+.chat-mode-tab,
+.dm-user-row,
+.sheet-item,
+.bottom-btn,
+.icon-btn {
+  touch-action: manipulation;
+}
+
+.post-text,
+.comment-text,
+.chat-bubble,
+.link-preview-card,
+.jargon-polite,
+.about-value,
+.profile-bio {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Contain scroll bounce inside overlays and drawers */
+.chat-list,
+.dm-directory,
+.modal-body,
+.jargon-list,
+.connections-list,
+.notifications-panel,
+.profile-sheet,
+.lightbox {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Subtle native iOS tactile press feedback */
+.icon-btn:active,
+.tool-chip:active,
+.tool-mini-btn:active,
+.reaction-pill:active,
+.mood-btn:active,
+.trending-pill:active,
+.filter-pill:active,
+.tag-filter-pill:active,
+.tag-chip:active,
+.sheet-item:active,
+.btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Native iOS frosted-glass header & bottom navigation */
+@supports (backdrop-filter: blur(1px)) {
+  .header.app-bar {
+    background: rgba(254, 254, 254, 0.86);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    backdrop-filter: saturate(180%) blur(18px);
+  }
+
+  body.dark .header.app-bar {
+    background: rgba(28, 35, 54, 0.84);
+  }
+
+  @media (max-width: 720px) {
+    body.is-authenticated .bottom-bar {
+      background: rgba(254, 254, 254, 0.88);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      backdrop-filter: saturate(180%) blur(18px);
+    }
+
+    body.dark.is-authenticated .bottom-bar {
+      background: rgba(28, 35, 54, 0.88);
+    }
+  }
+}
+
+/* Prevent iOS Safari auto-zoom on focus for every input, textarea, and select */
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select,
+  .search-wrap input,
+  .sort-select,
+  .comment-input,
+  .chat-compose input,
+  .composer-input-wrap textarea,
+  .poll-builder input,
+  .field input,
+  .field textarea,
+  .field select {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Respect left/right safe areas (Dynamic Island / rounded corners) */
+  .app-bar-inner {
+    padding-left: max(12px, var(--safe-left));
+    padding-right: max(12px, var(--safe-right));
+  }
+
+  .container {
+    padding: 12px max(10px, var(--safe-right)) calc(88px + var(--safe-bottom)) max(10px, var(--safe-left));
+  }
+
+  /* Apple HIG 44x44 minimum tap targets */
+  .icon-btn {
+    min-width: 42px;
+    min-height: 42px;
+  }
+
+  .bottom-btn {
+    min-width: 48px;
+    min-height: 44px;
+  }
+
+  /* Hide bottom bar when the iOS virtual keyboard is open */
+  body.is-authenticated .bottom-bar {
+    padding-left: max(8px, var(--safe-left));
+    padding-right: max(8px, var(--safe-right));
+    transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  body.kb-open.is-authenticated .bottom-bar {
+    transform: translateY(115%);
+    pointer-events: none;
+  }
+
+  /* Place toasts above the bottom bar for easy thumb reach (especially Undo!) */
+  body.is-authenticated .toast-region {
+    top: auto;
+    bottom: calc(74px + var(--safe-bottom));
+    width: min(400px, calc(100vw - 20px - var(--safe-left) - var(--safe-right)));
+  }
+
+  body.kb-open.is-authenticated .toast-region {
+    bottom: 16px;
+  }
+
+  /* Single-line smooth momentum-scrolling chip strips with hidden scrollbars */
+  .composer-tags,
+  .filter-pills,
+  .tag-filter-strip,
+  .trending-tags-list,
+  .office-tools-row,
+  .jargon-tabs,
+  .meme-templates,
+  .profile-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .composer-tags::-webkit-scrollbar,
+  .filter-pills::-webkit-scrollbar,
+  .tag-filter-strip::-webkit-scrollbar,
+  .trending-tags-list::-webkit-scrollbar,
+  .office-tools-row::-webkit-scrollbar,
+  .jargon-tabs::-webkit-scrollbar,
+  .meme-templates::-webkit-scrollbar,
+  .profile-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .composer-tags > *,
+  .filter-pills > *,
+  .tag-filter-strip > *,
+  .trending-tags-list > *,
+  .office-tools-row > *,
+  .jargon-tabs > *,
+  .meme-templates > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .trending-tags-bar {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .trending-label {
+    flex-shrink: 0;
+  }
+
+  /* Crisp cards & composer spacing on phones */
+  .card,
+  .post {
+    border-radius: 16px;
+  }
+
+  .post {
+    padding: 14px 12px;
+  }
+
+  .composer-card {
+    padding: 14px 12px;
+  }
+
+  .composer-tools {
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .composer-tools::-webkit-scrollbar {
+    display: none;
+  }
+
+  .composer-tools .tool-chip {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+
+  .composer-footer {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .composer-submit {
+    flex-shrink: 0;
+    margin-left: 0;
+  }
+
+  .composer-submit .btn {
+    min-height: 38px;
+    padding: 0 14px;
+  }
+
+  /* Keep search + sort cleanly balanced on one row */
+  .toolbar-top-row {
+    gap: 8px;
+  }
+
+  .search-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sort-select {
+    flex-shrink: 0;
+    height: 40px;
+    max-width: 128px;
+    padding: 0 8px;
+  }
+
+  /* Reactions comfortable touch height */
+  .reaction-pill {
+    min-height: 34px;
+    padding: 4px 10px;
+  }
+
+  .post-actions .action-btn {
+    min-height: 40px;
+    padding: 6px 9px;
+  }
+
+  .comment-box {
+    gap: 6px;
+  }
+
+  .comment-input {
+    min-height: 40px;
+  }
+
+  .send-comment {
+    min-height: 40px;
+    padding: 0 14px;
+  }
+
+  /* Balanced 5-column mobile profile stats (no awkward wrapping) */
+  .profile-social-stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    text-align: center;
+    padding: 10px 4px;
+  }
+
+  .profile-social-stats div,
+  .profile-social-stats .stat-btn {
+    padding: 6px 2px;
+  }
+
+  .profile-social-stats strong {
+    font-size: 15px;
+  }
+
+  .profile-social-stats span {
+    font-size: 11px;
+  }
+
+  .profile-tabs {
+    display: flex;
+  }
+
+  .profile-tabs .profile-tab {
+    flex: 1 0 auto;
+    min-height: 42px;
+    padding: 8px 12px;
+  }
+
+  .profile-actions-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .profile-actions-row .btn {
+    min-height: 38px;
+  }
+
+  /* Full-screen native iOS-style Team Chat sheet synced with visualViewport */
+  .chat-panel {
+    top: var(--vv-top, 0px);
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: var(--vvh, 100dvh);
+    max-height: var(--vvh, 100dvh);
+    border-radius: 0;
+    border: none;
+    transform: translateY(104%);
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .chat-panel.open {
+    transform: translateY(0);
+  }
+
+  .chat-header {
+    padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) 10px max(12px, var(--safe-left));
+  }
+
+  .chat-compose {
+    padding: 8px max(10px, var(--safe-right)) max(10px, var(--safe-bottom)) max(10px, var(--safe-left));
+    gap: 6px;
+  }
+
+  body.kb-open .chat-compose {
+    padding-bottom: 8px;
+  }
+
+  .chat-compose input {
+    min-height: 40px;
+  }
+
+  .chat-compose button {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Native iOS bottom-sheet feel for all modals on phone */
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal,
+  .modal-sm {
+    width: 100%;
+    max-width: 100%;
+    max-height: min(92dvh, calc(var(--vvh, 100dvh) - var(--safe-top) - 10px));
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+    border-left: none;
+    border-right: none;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--safe-bottom);
+    animation: sheetModalIn 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  body.kb-open .modal,
+  body.kb-open .modal-sm {
+    padding-bottom: 6px;
+  }
+
+  .modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface);
+    padding: 14px max(16px, var(--safe-right)) 12px max(16px, var(--safe-left));
+  }
+
+  .modal-header .icon-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .modal-body {
+    overflow-y: auto;
+    padding: 14px max(16px, var(--safe-right)) 18px max(16px, var(--safe-left));
+  }
+
+  .modal-footer {
+    flex-wrap: wrap;
+    padding-top: 8px;
+  }
+
+  .modal-footer .btn {
+    min-height: 42px;
+    flex: 1;
+  }
+
+  .settings-row {
+    align-items: flex-start;
+  }
+
+  .settings-account-actions {
+    flex-shrink: 0;
+  }
+
+  /* Lightbox safe areas & pinch-zoom compatibility */
+  .lightbox {
+    height: var(--vvh, 100dvh);
+    padding: max(56px, calc(var(--safe-top) + 48px)) max(12px, var(--safe-right)) max(52px, calc(var(--safe-bottom) + 40px)) max(12px, var(--safe-left));
+  }
+
+  .lightbox img {
+    touch-action: pan-y pinch-zoom;
+    max-height: 100%;
+    max-width: 100%;
+  }
+
+  .lightbox-close {
+    width: 44px;
+    height: 44px;
+    top: max(12px, var(--safe-top));
+    right: max(12px, var(--safe-right));
+  }
+
+  .lightbox-nav {
+    width: 44px;
+    height: 44px;
+  }
+
+  .lightbox-prev {
+    left: max(8px, var(--safe-left));
+  }
+
+  .lightbox-next {
+    right: max(8px, var(--safe-right));
+  }
+
+  .lightbox-counter {
+    bottom: max(14px, var(--safe-bottom));
+  }
+
+  /* Smooth drag feedback for mobile account bottom sheet */
+  .profile-sheet {
+    padding-left: max(14px, var(--safe-left));
+    padding-right: max(14px, var(--safe-right));
+    touch-action: pan-y;
+  }
+
+  .sheet-handle {
+    width: 38px;
+    height: 5px;
+    border-radius: 999px;
+    margin: 2px auto 12px;
+    opacity: 0.7;
+  }
+
+  .sheet-item {
+    min-height: 48px;
+  }
+
+  /* Notifications panel hugs edges nicely */
+  .notifications-panel {
+    left: max(10px, var(--safe-left));
+    right: max(10px, var(--safe-right));
+    top: calc(var(--header-h) + var(--safe-top) + 8px);
+    max-height: min(62dvh, calc(var(--vvh, 100dvh) - var(--header-h) - 24px));
+  }
+}
+
+@keyframes sheetModalIn {
+  from {
+    opacity: 0.4;
+    transform: translateY(36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Extra-compact phones (iPhone SE / mini: 360px-390px) */
+@media (max-width: 400px) {
+  .app-logo {
+    height: 32px;
+  }
+
+  .auth-card {
+    margin: 14px auto;
+    padding: 22px 16px;
+    border-radius: 18px;
+  }
+
+  .mood-header {
+    gap: 8px;
+  }
+
+  .mood-btn {
+    padding: 7px 8px;
+  }
+
+  .composer-tools .tool-chip span {
+    font-size: 12px;
+  }
+
+  .post-actions .action-btn span:not(.action-count) {
+    font-size: 12.5px;
+  }
+
+  .profile-social-stats strong {
+    font-size: 14px;
+  }
+
+  .profile-social-stats span {
+    font-size: 10px;
+  }
+}
+
+/* Phone landscape (Dynamic Island on left/right edge, short height) */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --header-h: 50px;
+  }
+
+  .auth-card {
+    margin: 10px auto;
+    padding: 18px 22px;
+  }
+
+  .modal,
+  .modal-sm {
+    max-height: calc(var(--vvh, 100dvh) - 10px);
+  }
+
+  .bottom-bar {
+    padding-top: 4px;
+    padding-bottom: max(4px, var(--safe-bottom));
   }
 }

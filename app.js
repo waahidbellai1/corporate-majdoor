@@ -236,6 +236,7 @@ const connectionsList = $("connectionsList");
 const shortcutsModal = $("shortcutsModal");
 const closeShortcutsBtn = $("closeShortcutsBtn");
 const themeColorMeta = $("themeColorMeta");
+const appleStatusBarMeta = $("appleStatusBarMeta");
 const themeToggle = $("themeToggle");
 const sheetThemeToggle = $("sheetThemeToggle");
 const sheetThemeLabel = $("sheetThemeLabel");
@@ -805,6 +806,34 @@ lightbox?.addEventListener("click", e => {
   if (e.target === lightbox) closeLightbox();
 });
 
+let lbTouchStartX = null;
+let lbTouchStartY = null;
+lightbox?.addEventListener(
+  "touchstart",
+  e => {
+    if (e.touches.length !== 1) return;
+    lbTouchStartX = e.touches[0].clientX;
+    lbTouchStartY = e.touches[0].clientY;
+  },
+  { passive: true }
+);
+lightbox?.addEventListener(
+  "touchend",
+  e => {
+    if (lbTouchStartX === null || lbTouchStartY === null || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - lbTouchStartX;
+    const dy = e.changedTouches[0].clientY - lbTouchStartY;
+    lbTouchStartX = null;
+    lbTouchStartY = null;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3 && lightboxGallery.length > 1) {
+      stepLightbox(dx < 0 ? 1 : -1);
+    } else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+      closeLightbox();
+    }
+  },
+  { passive: true }
+);
+
 /* =========================================================
    Avatar & Background Image Helper
 ========================================================= */
@@ -861,6 +890,9 @@ function setAvatarElement(el, profile) {
 function applyTheme(dark) {
   document.body.classList.toggle("dark", dark);
   if (themeColorMeta) themeColorMeta.setAttribute("content", dark ? "#1c2336" : "#fefefe");
+  if (appleStatusBarMeta) {
+    appleStatusBarMeta.setAttribute("content", dark ? "black-translucent" : "default");
+  }
   if (sheetThemeLabel) sheetThemeLabel.textContent = dark ? "Light Mode" : "Dark Mode";
   if (themeToggle) themeToggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
 }
@@ -1705,6 +1737,64 @@ window.addEventListener("resize", () => {
   closeEmojiPicker();
   closeMentionPopup();
 });
+
+/* iPhone / mobile virtual keyboard viewport sync */
+function syncVisualViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const h = Math.round(vv.height);
+  const top = Math.max(0, Math.round(vv.offsetTop));
+  document.documentElement.style.setProperty("--vvh", `${h}px`);
+  document.documentElement.style.setProperty("--vv-top", `${top}px`);
+  const keyboardLikelyOpen = window.innerHeight - h > 140 && window.innerWidth <= 720;
+  document.body.classList.toggle("kb-open", keyboardLikelyOpen);
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", syncVisualViewport);
+  window.visualViewport.addEventListener("scroll", syncVisualViewport);
+  syncVisualViewport();
+}
+
+/* Touch drag-to-close on mobile account bottom sheet */
+let sheetDragStartY = null;
+let sheetDragDeltaY = 0;
+profileSheet?.addEventListener(
+  "touchstart",
+  e => {
+    if (!profileSheet.classList.contains("open") || e.touches.length !== 1) return;
+    if (profileSheet.scrollTop > 0) return;
+    sheetDragStartY = e.touches[0].clientY;
+    sheetDragDeltaY = 0;
+  },
+  { passive: true }
+);
+profileSheet?.addEventListener(
+  "touchmove",
+  e => {
+    if (sheetDragStartY === null) return;
+    const dy = e.touches[0].clientY - sheetDragStartY;
+    if (dy <= 0) {
+      sheetDragDeltaY = 0;
+      profileSheet.style.transform = "";
+      return;
+    }
+    sheetDragDeltaY = dy;
+    profileSheet.style.transition = "none";
+    profileSheet.style.transform = `translateY(${dy}px)`;
+  },
+  { passive: true }
+);
+const finishSheetDrag = () => {
+  if (sheetDragStartY === null) return;
+  const pulled = sheetDragDeltaY;
+  sheetDragStartY = null;
+  sheetDragDeltaY = 0;
+  profileSheet.style.transition = "";
+  profileSheet.style.transform = "";
+  if (pulled > 80) closeSheet();
+};
+profileSheet?.addEventListener("touchend", finishSheetDrag, { passive: true });
+profileSheet?.addEventListener("touchcancel", finishSheetDrag, { passive: true });
 
 window.addEventListener(
   "scroll",
